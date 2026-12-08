@@ -3,6 +3,8 @@
 This road map was without obligation and could change at any time.
 It is now outdated (see new link:../../../../src/doc/roadmap.adoc[road map]).
 
+Searching (SEARCH) was implemented in version 3.5, see link:search.adoc[WebDAV SEARCH].
+
 * Version 2.0
 
   ** Support for JAX-RS 2.0

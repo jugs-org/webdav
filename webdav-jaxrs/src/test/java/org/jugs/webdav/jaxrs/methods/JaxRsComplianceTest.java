@@ -42,36 +42,32 @@ import static org.hamcrest.core.IsSame.sameInstance;
  */
 public final class JaxRsComplianceTest {
 
-	@SuppressWarnings("deprecation")
 	@ParameterizedTest(name = "{0}")
 	@ValueSource(classes = {COPY.class, LOCK.class, MKCOL.class, MOVE.class, PROPFIND.class, PROPPATCH.class,
-							UNLOCK.class } )
+							SEARCH.class, UNLOCK.class } )
 	void isAnAnnotation(final Class<?> dataPoint) {
 		assertThat(dataPoint + " must be an annotation.", dataPoint.isAnnotation(), is(true));
 	}
 
-	@SuppressWarnings("deprecation")
 	@ParameterizedTest(name = "{0}")
 	@ValueSource(classes = {COPY.class, LOCK.class, MKCOL.class, MOVE.class, PROPFIND.class, PROPPATCH.class,
-							UNLOCK.class } )
+							SEARCH.class, UNLOCK.class } )
 	void canBeUsedOnMethods(final Class<?> dataPoint) {
 		assertThat(dataPoint + " must be annotated with @Target.", dataPoint.isAnnotationPresent(Target.class), is(true));
 		assertThat("Target element type of " + dataPoint + " must be METHOD.", dataPoint.getAnnotation(Target.class).value()[0], is(sameInstance(METHOD)));
 	}
 
-	@SuppressWarnings("deprecation")
 	@ParameterizedTest(name = "{0}")
 	@ValueSource(classes = {COPY.class, LOCK.class, MKCOL.class, MOVE.class, PROPFIND.class, PROPPATCH.class,
-							UNLOCK.class } )
+							SEARCH.class, UNLOCK.class } )
 	void hasRuntimeRetention(final Class<?> dataPoint) {
 		assertThat(dataPoint + " must be annotated with @Retention.", dataPoint.isAnnotationPresent(Retention.class), is(true));
 		assertThat("Retention policy of " + dataPoint + " must be RUNTIME.", dataPoint.getAnnotation(Retention.class).value(), is(sameInstance(RUNTIME)));
 	}
 
-	@SuppressWarnings("deprecation")
 	@ParameterizedTest(name = "{0}")
 	@ValueSource(classes = {COPY.class, LOCK.class, MKCOL.class, MOVE.class, PROPFIND.class, PROPPATCH.class,
-							UNLOCK.class } )
+							SEARCH.class, UNLOCK.class } )
 	void hasHttpMethod(final Class<?> dataPoint) {
 		assertThat(dataPoint + " must be annotated with @HttpMethod.", dataPoint.isAnnotationPresent(HttpMethod.class), is(true));
 	}

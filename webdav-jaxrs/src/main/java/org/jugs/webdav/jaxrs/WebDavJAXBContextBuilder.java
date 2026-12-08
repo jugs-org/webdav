@@ -29,6 +29,7 @@ import org.jugs.webdav.jaxrs.xml.conditions.*;
 import org.jugs.webdav.jaxrs.xml.elements.*;
 import org.jugs.webdav.jaxrs.xml.elements.Error;
 import org.jugs.webdav.jaxrs.xml.properties.*;
+import org.jugs.webdav.jaxrs.xml.search.*;
 import org.jugs.webdav.util.Utilities;
 
 import javax.xml.transform.Source;
@@ -67,19 +68,34 @@ final class WebDavJAXBContextBuilder {
                                                          MultiStatus.class, NoConflictingLock.class, NoExternalEntities.class, Owner.class, PreservedLiveProperties.class, Prop.class,
                                                          PropertyUpdate.class, PropFind.class, PropFindFiniteDepth.class, PropName.class, PropStat.class, Remove.class, ResourceType.class,
                                                          Response.class, ResponseDescription.class, Set.class, Shared.class, Status.class, SupportedLock.class, TimeOut.class, Write.class,
-														 DepthWrapper.class, Depth.class };
+														 DepthWrapper.class, Depth.class,
+                                                         // WebDAV SEARCH (RFC 5323)
+                                                         SupportedQueryGrammarSet.class, SupportedQueryGrammar.class, Grammar.class,
+                                                         SearchGrammarDiscoverySupported.class, SearchGrammarSupported.class, SearchMultipleScopeSupported.class,
+                                                         SearchScopeValid.class,
+                                                         SearchGrammar.class, SearchRequest.class, QuerySchemaDiscovery.class, QuerySchema.class, BasicSearch.class,
+                                                         Select.class, From.class, Scope.class, IncludeVersions.class, Where.class, And.class, Or.class, Not.class, Eq.class, Lt.class, Lte.class, Gt.class, Gte.class,
+                                                         IsCollection.class, IsDefined.class, LanguageDefined.class, LanguageMatches.class, Like.class, Contains.class,
+                                                         Literal.class, TypedLiteral.class, OrderBy.class, Order.class, Ascending.class, Descending.class, Score.class,
+                                                         Limit.class, NResults.class, BasicSearchSchema.class, Properties.class, Propdesc.class, Datatype.class,
+                                                         AnyOtherProperty.class, Searchable.class, Selectable.class, Sortable.class, Caseless.class, Operators.class,
+                                                         Opdesc.class, OperandLiteral.class, OperandTypedLiteral.class, OperandProperty.class };
 		final Class<?>[] allClasses = Utilities.append(webDavClasses, auxiliaryClasses);
-		return build(allClasses, "/mappings/elements-oxm.xml", "/mappings/properties-oxm.xml", "/mappings/conditions-oxm.xml");
+		return build(allClasses, "/mappings/elements-oxm.xml", "/mappings/properties-oxm.xml", "/mappings/conditions-oxm.xml",
+				"/mappings/search-oxm.xml");
 	}
 
-	private static JAXBContext build(Class<?>[] allClasses, String elementsResource, String propertiesResource, String conditionsResource) throws JAXBException {
+	private static JAXBContext build(Class<?>[] allClasses, String elementsResource, String propertiesResource, String conditionsResource,
+			String searchResource) throws JAXBException {
 		try (InputStream elemStream = WebDavJAXBContextBuilder.class.getResourceAsStream(elementsResource);
 			 InputStream propStream = WebDavJAXBContextBuilder.class.getResourceAsStream(propertiesResource);
-			 InputStream condStream = WebDavJAXBContextBuilder.class.getResourceAsStream(conditionsResource)) {
+			 InputStream condStream = WebDavJAXBContextBuilder.class.getResourceAsStream(conditionsResource);
+			 InputStream searchStream = WebDavJAXBContextBuilder.class.getResourceAsStream(searchResource)) {
 			Map<String, Source> metadata = new HashMap<>();
 			metadata.put("org.jugs.webdav.jaxrs.xml.elements", new StreamSource(elemStream));
 			metadata.put("org.jugs.webdav.jaxrs.xml.properties", new StreamSource(propStream));
 			metadata.put("org.jugs.webdav.jaxrs.xml.conditions", new StreamSource(condStream));
+			metadata.put("org.jugs.webdav.jaxrs.xml.search", new StreamSource(searchStream));
 			Map<String, Object> props = new HashMap<>();
 			props.put(JAXBContextProperties.OXM_METADATA_SOURCE, metadata);
 			return JAXBContext.newInstance(allClasses, props);

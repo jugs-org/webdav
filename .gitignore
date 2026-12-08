@@ -4,8 +4,9 @@
 # Log file
 *.log
 
-# BlueJ files
+# BlueJ files and other IDEs
 *.ctxt
+*.iml
 
 # Mobile Tools for Java (J2ME)
 .mtj.tmp/
@@ -27,3 +28,6 @@ hs_err_pid*
 
 # Mac resource files
 ._*
+.DS_Store
+
+/src/ai/

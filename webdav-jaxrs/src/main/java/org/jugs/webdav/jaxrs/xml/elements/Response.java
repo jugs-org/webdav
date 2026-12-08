@@ -27,6 +27,7 @@ import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
 import jakarta.xml.bind.annotation.XmlType;
 import org.jugs.webdav.jaxrs.NullArgumentException;
+import org.jugs.webdav.jaxrs.xml.search.QuerySchema;
 import org.jugs.webdav.util.Utilities;
 
 import java.util.*;
@@ -47,7 +48,7 @@ import static org.jugs.webdav.util.Utilities.*;
  *      "HTTP Extensions for Web Distributed Authoring and Versioning (WebDAV)"</a>
  */
 @XmlAccessorType(FIELD)
-@XmlType(propOrder = { "hRefs", "status", "propStats", "error", "responseDescription", "location" })
+@XmlType(propOrder = { "hRefs", "status", "querySchema", "propStats", "error", "responseDescription", "location" })
 @XmlRootElement
 public final class Response {
 
@@ -69,24 +70,28 @@ public final class Response {
 	@XmlElement(name = "location", namespace = "DAV:")
 	private Location location;
 
+	@XmlElement(name = "query-schema", namespace = "DAV:")
+	private final QuerySchema querySchema;
+
 	@SuppressWarnings("unused")
 	private Response() {
-		this(new LinkedList<HRef>(), null, new LinkedList<PropStat>(), null, null, null);
+		this(new LinkedList<HRef>(), null, new LinkedList<PropStat>(), null, null, null, null);
 	}
 
 	private Response(final List<HRef> hRefs, final Status status, final List<PropStat> propStats, final Error error,
-			final ResponseDescription responseDescription, final Location location) {
+			final ResponseDescription responseDescription, final Location location, final QuerySchema querySchema) {
 		this.hRefs = hRefs;
 		this.status = status;
 		this.propStats = propStats;
 		this.error = error;
 		this.responseDescription = responseDescription;
 		this.location = location;
+		this.querySchema = querySchema;
 	}
 
 	public Response(final HRef hRef, final Error error, final ResponseDescription responseDescription, final Location location, final PropStat propStat,
 			final PropStat... propStats) {
-		this(singletonList(hRef), null, append(notNull(propStat, "propStat"), propStats), error, responseDescription, location);
+		this(singletonList(hRef), null, append(notNull(propStat, "propStat"), propStats), error, responseDescription, location, null);
 	}
 
 	/**
@@ -97,7 +102,7 @@ public final class Response {
 	@Deprecated
 	public Response(final HRef hRef, final Error error, final ResponseDescription responseDescription, final Location location,
 			final Collection<PropStat> propStats) {
-		this(singletonList(hRef), null, new ArrayList<PropStat>(notNull(propStats, "propStats")), error, responseDescription, location);
+		this(singletonList(hRef), null, new ArrayList<PropStat>(notNull(propStats, "propStats")), error, responseDescription, location, null);
 
 		if (propStats.isEmpty())
 			throw new NullArgumentException("propStat");
@@ -105,7 +110,21 @@ public final class Response {
 
 	public Response(final Status status, final Error error, final ResponseDescription responseDescription, final Location location, final HRef hRef,
 			final HRef... hRefs) {
-		this(append(notNull(hRef, "hRef"), hRefs), notNull(status, "status"), Collections.<PropStat> emptyList(), error, responseDescription, location);
+		this(append(notNull(hRef, "hRef"), hRefs), notNull(status, "status"), Collections.<PropStat> emptyList(), error, responseDescription, location, null);
+	}
+
+	/**
+	 * Creates a response of a query schema discovery (QSD) request, containing
+	 * the query schema of a grammar.
+	 * 
+	 * @param hRef        The {@code DAV:href} of the resource described by the query schema.
+	 * @param status      The {@code DAV:status} of the resource described by the query schema.
+	 * @param querySchema The {@code DAV:query-schema} of the grammar.
+	 * @since 3.5
+	 */
+	public Response(final HRef hRef, final Status status, final QuerySchema querySchema) {
+		this(singletonList(notNull(hRef, "hRef")), notNull(status, "status"), Collections.<PropStat> emptyList(), null, null, null,
+				notNull(querySchema, "querySchema"));
 	}
 
 	public final List<HRef> getHRefs() {
@@ -132,6 +151,14 @@ public final class Response {
 		return unmodifiableList(this.propStats);
 	}
 
+	/**
+	 * @return The {@code DAV:query-schema} of a query schema discovery response, or {@code null} if this response does not carry one.
+	 * @since 3.5
+	 */
+	public final QuerySchema getQuerySchema() {
+		return this.querySchema;
+	}
+
 	@Override
 	public final boolean equals(final Object o) {
 		if (this == o)
@@ -142,17 +169,17 @@ public final class Response {
 
 		final Response that = (Response) o;
 
-		return Arrays.equals(array(this.hRefs, this.status, this.propStats, this.error, this.responseDescription, this.location),
-				array(that.hRefs, that.status, that.propStats, that.error, that.responseDescription, that.location));
+		return Arrays.equals(array(this.hRefs, this.status, this.propStats, this.error, this.responseDescription, this.location, this.querySchema),
+				array(that.hRefs, that.status, that.propStats, that.error, that.responseDescription, that.location, that.querySchema));
 	}
 
 	@Override
 	public final int hashCode() {
-		return hash(this.hRefs, this.status, this.propStats, this.error, this.responseDescription, this.location);
+		return hash(this.hRefs, this.status, this.propStats, this.error, this.responseDescription, this.location, this.querySchema);
 	}
 
 	@Override
 	public final String toString() {
-		return Utilities.toString(this, this.status, this.propStats, this.error, this.responseDescription, this.location);
+		return Utilities.toString(this, this.status, this.propStats, this.error, this.responseDescription, this.location, this.querySchema);
 	}
 }

@@ -30,6 +30,7 @@ import jakarta.xml.bind.JAXBException;
 
 import static java.util.Arrays.asList;
 import static java.util.Collections.EMPTY_LIST;
+import static java.util.Collections.singletonList;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
 
@@ -43,9 +44,9 @@ public final class MultiStatusTest extends AbstractJaxbCoreFunctionality<MultiSt
 	private static final ResponseDescription RESPONSE_DESCRIPTION = new ResponseDescription("X");
 
 	private static final Object[] SINGLE_RESPONSE_ONLY = { new MultiStatus(RESPONSE), "<dav:multistatus xmlns:dav=\"DAV:\"><dav:response/></dav:multistatus>",
-			asList(RESPONSE), null };
+			singletonList(RESPONSE), null };
 	private static final Object[] SINGLE_RESPONSE_WITH_RESPONSE_DESCRIPTION = { new MultiStatus(RESPONSE_DESCRIPTION, RESPONSE),
-			"<dav:multistatus xmlns:dav=\"DAV:\"><dav:response/><dav:responsedescription>X</dav:responsedescription></dav:multistatus>", asList(RESPONSE),
+			"<dav:multistatus xmlns:dav=\"DAV:\"><dav:response/><dav:responsedescription>X</dav:responsedescription></dav:multistatus>", singletonList(RESPONSE),
 			RESPONSE_DESCRIPTION };
 	private static final Object[] MULTI_RESPONSE_WITH_RESPONSE_DESCRIPTION = { new MultiStatus(RESPONSE_DESCRIPTION, RESPONSE, RESPONSE),
 			"<dav:multistatus xmlns:dav=\"DAV:\"><dav:response/><dav:response/><dav:responsedescription>X</dav:responsedescription></dav:multistatus>",
@@ -108,7 +109,7 @@ public final class MultiStatusTest extends AbstractJaxbCoreFunctionality<MultiSt
 
 	@Override
 	protected String getString() {
-		return "MultiStatus[[Response[null, [], null, null, null]], null]";
+		return "MultiStatus[[Response[null, [], null, null, null, null]], null]";
 	}
 
 }

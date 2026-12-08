@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [Unreleased]
+
+### Added
+
+* WebDAV SEARCH (DASL, [RFC 5323](https://www.rfc-editor.org/rfc/rfc5323.html)) protocol support
+  (fixes [issue #3](https://github.com/jugs-org/webdav/issues/3)):
+  * `@SEARCH` method annotation
+  * new package `org.jugs.webdav.jaxrs.xml.search` with the JAXB model of `DAV:searchrequest`,
+    `DAV:basicsearch` (operators, `orderby`, `limit`) and the query schema discovery (QSD)
+  * `DAV:supported-query-grammar-set` property and the preconditions `DAV:search-scope-valid`,
+    `DAV:search-grammar-supported`, `DAV:search-grammar-discovery-supported` and
+    `DAV:search-multiple-scope-supported`
+  * `DAV:query-schema` support in `Response`
+  * header constants `Headers.DASL` and `Headers.DASL_BASICSEARCH`
+  * documentation in `webdav-jaxrs/src/site/asciidoc/search.adoc`
+
+  `SEARCH` is optional in WebDAV: the library provides the protocol layer only, the search engine
+  has to be implemented by the application. `fileserver` does not ship a search engine yet.
+
+
 ## [3.3.1] - 2026-02-17
 
 * folder can be renamed (fixes [issue #2](https://github.com/jugs-org/webdav/issues/2))

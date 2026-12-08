@@ -7,6 +7,7 @@ It was transfered from the Doxia (APT) format into ASCIIDOC because this format 
 * link:../../../CHANGELOG.md[News]
 * link:asciidoc/referencecustomers.adoc[Reference Customers]
 * link:asciidoc/features.adoc[Features]
+* link:asciidoc/search.adoc[WebDAV SEARCH]
 * link:asciidoc/installation.adoc[Installation]
 * link:asciidoc/configuration.adoc[Configuration]
 * link:asciidoc/faq.adoc[FAQ]

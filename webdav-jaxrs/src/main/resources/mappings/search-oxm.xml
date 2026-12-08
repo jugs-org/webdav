@@ -1,0 +1,171 @@
+<!--
+  #%L
+  WebDAV Support for JAX-RS
+  %%
+  Copyright (C) 2008 - 2026 Java User Group Stuttgart
+  %%
+  This program is free software: you can redistribute it and/or modify
+  it under the terms of the GNU General Public License as
+  published by the Free Software Foundation, either version 3 of the 
+  License, or (at your option) any later version.
+  
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU General Public License for more details.
+  
+  You should have received a copy of the GNU General Public 
+  License along with this program.  If not, see
+  <http://www.gnu.org/licenses/gpl-3.0.html>.
+  #L%
+  -->
+<xml-bindings
+        xmlns="http://www.eclipse.org/eclipselink/xsds/persistence/oxm"
+        package-name="org.jugs.webdav.jaxrs.xml.search">
+
+    <xml-schema element-form-default="QUALIFIED">
+        <xml-ns prefix="dav" namespace-uri="DAV:"/>
+        <xml-ns prefix="xsi" namespace-uri="http://www.w3.org/2001/XMLSchema-instance"/>
+    </xml-schema>
+
+    <java-types>
+        <java-type name="And">
+            <xml-root-element name="and" namespace="DAV:"/>
+        </java-type>
+        <java-type name="AnyOtherProperty">
+            <xml-root-element name="any-other-property" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Ascending">
+            <xml-root-element name="ascending" namespace="DAV:"/>
+        </java-type>
+        <java-type name="BasicSearch">
+            <xml-root-element name="basicsearch" namespace="DAV:"/>
+        </java-type>
+        <java-type name="BasicSearchSchema">
+            <xml-root-element name="basicsearchschema" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Caseless">
+            <xml-root-element name="caseless" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Contains">
+            <xml-root-element name="contains" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Datatype">
+            <xml-root-element name="datatype" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Descending">
+            <xml-root-element name="descending" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Eq">
+            <xml-root-element name="eq" namespace="DAV:"/>
+        </java-type>
+        <java-type name="From">
+            <xml-root-element name="from" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Gt">
+            <xml-root-element name="gt" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Gte">
+            <xml-root-element name="gte" namespace="DAV:"/>
+        </java-type>
+        <java-type name="IncludeVersions">
+            <xml-root-element name="include-versions" namespace="DAV:"/>
+        </java-type>
+        <java-type name="IsCollection">
+            <xml-root-element name="is-collection" namespace="DAV:"/>
+        </java-type>
+        <java-type name="IsDefined">
+            <xml-root-element name="is-defined" namespace="DAV:"/>
+        </java-type>
+        <java-type name="LanguageDefined">
+            <xml-root-element name="language-defined" namespace="DAV:"/>
+        </java-type>
+        <java-type name="LanguageMatches">
+            <xml-root-element name="language-matches" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Like">
+            <xml-root-element name="like" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Limit">
+            <xml-root-element name="limit" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Literal">
+            <xml-root-element name="literal" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Lt">
+            <xml-root-element name="lt" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Lte">
+            <xml-root-element name="lte" namespace="DAV:"/>
+        </java-type>
+        <java-type name="NResults">
+            <xml-root-element name="nresults" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Not">
+            <xml-root-element name="not" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Opdesc">
+            <xml-root-element name="opdesc" namespace="DAV:"/>
+        </java-type>
+        <java-type name="OperandLiteral">
+            <xml-root-element name="operand-literal" namespace="DAV:"/>
+        </java-type>
+        <java-type name="OperandProperty">
+            <xml-root-element name="operand-property" namespace="DAV:"/>
+        </java-type>
+        <java-type name="OperandTypedLiteral">
+            <xml-root-element name="operand-typed-literal" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Operators">
+            <xml-root-element name="operators" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Or">
+            <xml-root-element name="or" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Order">
+            <xml-root-element name="order" namespace="DAV:"/>
+        </java-type>
+        <java-type name="OrderBy">
+            <xml-root-element name="orderby" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Propdesc">
+            <xml-root-element name="propdesc" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Properties">
+            <xml-root-element name="properties" namespace="DAV:"/>
+        </java-type>
+        <java-type name="QuerySchema">
+            <xml-root-element name="query-schema" namespace="DAV:"/>
+        </java-type>
+        <java-type name="QuerySchemaDiscovery">
+            <xml-root-element name="query-schema-discovery" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Scope">
+            <xml-root-element name="scope" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Score">
+            <xml-root-element name="score" namespace="DAV:"/>
+        </java-type>
+        <java-type name="SearchRequest">
+            <xml-root-element name="searchrequest" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Searchable">
+            <xml-root-element name="searchable" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Select">
+            <xml-root-element name="select" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Selectable">
+            <xml-root-element name="selectable" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Sortable">
+            <xml-root-element name="sortable" namespace="DAV:"/>
+        </java-type>
+        <java-type name="TypedLiteral">
+            <xml-root-element name="typed-literal" namespace="DAV:"/>
+        </java-type>
+        <java-type name="Where">
+            <xml-root-element name="where" namespace="DAV:"/>
+        </java-type>
+    </java-types>
+</xml-bindings>

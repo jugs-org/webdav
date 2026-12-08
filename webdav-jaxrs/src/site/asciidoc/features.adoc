@@ -1,5 +1,14 @@
 = Features
 
+== Version 3.5
+
+* Supports WebDAV SEARCH (DASL, https://www.rfc-editor.org/rfc/rfc5323.html[RFC 5323]):
+** new method annotation `@SEARCH`
+** new XML model package `org.jugs.webdav.jaxrs.xml.search` for `DAV:searchrequest`, `DAV:basicsearch` and the query schema discovery (QSD)
+** new properties `DAV:supported-query-grammar-set` and new preconditions `DAV:search-scope-valid`, `DAV:search-grammar-supported`, `DAV:search-grammar-discovery-supported` and `DAV:search-multiple-scope-supported`
+** new header constants `Headers.DASL` and `Headers.DASL_BASICSEARCH`
+* See link:search.adoc[WebDAV SEARCH] for details.
+
 == Version 2.0
 
 * Supports JAX-RS 2.0

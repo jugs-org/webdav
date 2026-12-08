@@ -33,12 +33,32 @@ package org.jugs.webdav.jaxrs;
 public interface Headers {
 
 	/**
+	 * WebDAV SEARCH DASL Header
+	 * 
+	 * @since 3.5
+	 * 
+	 * @see <a href="https://www.rfc-editor.org/rfc/rfc5323.html#section-3.2">Chapter 3.2 "The DASL Response Header" of RFC 5323
+	 *      "Web Distributed Authoring and Versioning (WebDAV) SEARCH"</a>
+	 */
+	String DASL = "DASL";
+
+	/**
+	 * WebDAV SEARCH DASL Header Value for the mandatory "DAV:basicsearch" grammar.
+	 * 
+	 * @since 3.5
+	 * 
+	 * @see <a href="https://www.rfc-editor.org/rfc/rfc5323.html#section-3.2">Chapter 3.2 "The DASL Response Header" of RFC 5323
+	 *      "Web Distributed Authoring and Versioning (WebDAV) SEARCH"</a>
+	 */
+	String DASL_BASICSEARCH = "<DAV:basicsearch>";
+
+	/**
 	 * WebDAV DAV Header
 	 * 
 	 * @see <a href="http://www.webdav.org/specs/rfc4918.html#HEADER_DAV">Chapter 10.1 "DAV Header" of RFC 4918
 	 *      "HTTP Extensions for Web Distributed Authoring and Versioning (WebDAV)"</a>
 	 */
-	public static final String DAV = "DAV";
+	String DAV = "DAV";
 	
 	/**
 	 * WebDAV DAV Header Value for compliance class 1.
@@ -46,7 +66,7 @@ public interface Headers {
 	 * @see <a href="http://www.webdav.org/specs/rfc4918.html#HEADER_DAV">Chapter 10.1 "DAV Header" of RFC 4918
 	 *      "HTTP Extensions for Web Distributed Authoring and Versioning (WebDAV)"</a>
 	 */
-	public static final String DAV_1 = "1";
+	String DAV_1 = "1";
 	
 	/**
 	 * WebDAV DAV Header Value for compliance class 2.
@@ -54,7 +74,7 @@ public interface Headers {
 	 * @see <a href="http://www.webdav.org/specs/rfc4918.html#HEADER_DAV">Chapter 10.1 "DAV Header" of RFC 4918
 	 *      "HTTP Extensions for Web Distributed Authoring and Versioning (WebDAV)"</a>
 	 */
-	public static final String DAV_2 = "2";
+	String DAV_2 = "2";
 	
 	/**
 	 * WebDAV DAV Header Value for compliance class 3.
@@ -62,7 +82,7 @@ public interface Headers {
 	 * @see <a href="http://www.webdav.org/specs/rfc4918.html#HEADER_DAV">Chapter 10.1 "DAV Header" of RFC 4918
 	 *      "HTTP Extensions for Web Distributed Authoring and Versioning (WebDAV)"</a>
 	 */
-	public static final String DAV_3 = "3";
+	String DAV_3 = "3";
 
 	/**
 	 * WebDAV Depth Header
@@ -70,7 +90,7 @@ public interface Headers {
 	 * @see <a href="http://www.webdav.org/specs/rfc4918.html#HEADER_Depth">Chapter 10.2 "Depth Header" of RFC 4918
 	 *      "HTTP Extensions for Web Distributed Authoring and Versioning (WebDAV)"</a>
 	 */
-	public static final String DEPTH = "Depth";
+	String DEPTH = "Depth";
 
 	/**
 	 * WebDAV Depth Header Value "0"
@@ -78,7 +98,7 @@ public interface Headers {
 	 * @see <a href="http://www.webdav.org/specs/rfc4918.html#HEADER_Depth">Chapter 10.2 "Depth Header" of RFC 4918
 	 *      "HTTP Extensions for Web Distributed Authoring and Versioning (WebDAV)"</a>
 	 */
-	public static final String DEPTH_0 = "0";
+	String DEPTH_0 = "0";
 
 	/**
 	 * WebDAV Depth Header Value "1"
@@ -86,7 +106,7 @@ public interface Headers {
 	 * @see <a href="http://www.webdav.org/specs/rfc4918.html#HEADER_Depth">Chapter 10.2 "Depth Header" of RFC 4918
 	 *      "HTTP Extensions for Web Distributed Authoring and Versioning (WebDAV)"</a>
 	 */
-	public static final String DEPTH_1 = "1";
+	String DEPTH_1 = "1";
 
 	/**
 	 * WebDAV Depth Header Value "infinity"
@@ -94,7 +114,7 @@ public interface Headers {
 	 * @see <a href="http://www.webdav.org/specs/rfc4918.html#HEADER_Depth">Chapter 10.2 "Depth Header" of RFC 4918
 	 *      "HTTP Extensions for Web Distributed Authoring and Versioning (WebDAV)"</a>
 	 */
-	public static final String DEPTH_INFINITY = "infinity";
+	String DEPTH_INFINITY = "infinity";
 
 	/**
 	 * WebDAV Destination Header
@@ -102,7 +122,7 @@ public interface Headers {
 	 * @see <a href="http://www.webdav.org/specs/rfc4918.html#HEADER_Destination">Chapter 10.3 "Destination Header" of RFC 4918
 	 *      "HTTP Extensions for Web Distributed Authoring and Versioning (WebDAV)"</a>
 	 */
-	public static final String DESTINATION = "Destination";
+	String DESTINATION = "Destination";
 
 	/**
 	 * WebDAV If Header
@@ -110,7 +130,7 @@ public interface Headers {
 	 * @see <a href="http://www.webdav.org/specs/rfc4918.html#HEADER_If">Chapter 10.4 "If Header" of RFC 4918
 	 *      "HTTP Extensions for Web Distributed Authoring and Versioning (WebDAV)"</a>
 	 */
-	public static final String IF = "If";
+	String IF = "If";
 
 	/**
 	 * WebDAV Lock-Token Header
@@ -118,7 +138,7 @@ public interface Headers {
 	 * @see <a href="http://www.webdav.org/specs/rfc4918.html#HEADER_Lock-Token">Chapter 10.5 "Lock-Token Header" of RFC 4918
 	 *      "HTTP Extensions for Web Distributed Authoring and Versioning (WebDAV)"</a>
 	 */
-	public static final String LOCK_TOKEN = "Lock-Token";
+	String LOCK_TOKEN = "Lock-Token";
 
 	/**
 	 * WebDAV Overwrite Header
@@ -126,7 +146,7 @@ public interface Headers {
 	 * @see <a href="http://www.webdav.org/specs/rfc4918.html#HEADER_Overwrite">Chapter 10.6 "Overwrite Header" of RFC 4918
 	 *      "HTTP Extensions for Web Distributed Authoring and Versioning (WebDAV)"</a>
 	 */
-	public static final String OVERWRITE = "Overwrite";
+	String OVERWRITE = "Overwrite";
 
 	/**
 	 * WebDAV Overwrite Header Value "T"
@@ -134,7 +154,7 @@ public interface Headers {
 	 * @see <a href="http://www.webdav.org/specs/rfc4918.html#HEADER_Overwrite">Chapter 10.6 "Overwrite Header" of RFC 4918
 	 *      "HTTP Extensions for Web Distributed Authoring and Versioning (WebDAV)"</a>
 	 */
-	public static final String OVERWRITE_TRUE = "T";
+	String OVERWRITE_TRUE = "T";
 
 	/**
 	 * WebDAV Overwrite Header Value "F"
@@ -142,7 +162,7 @@ public interface Headers {
 	 * @see <a href="http://www.webdav.org/specs/rfc4918.html#HEADER_Overwrite">Chapter 10.6 "Overwrite Header" of RFC 4918
 	 *      "HTTP Extensions for Web Distributed Authoring and Versioning (WebDAV)"</a>
 	 */
-	public static final String OVERWRITE_FALSE = "F";
+	String OVERWRITE_FALSE = "F";
 
 	/**
 	 * WebDAV Timeout Header
@@ -150,7 +170,7 @@ public interface Headers {
 	 * @see <a href="http://www.webdav.org/specs/rfc4918.html#HEADER_Timeout">Chapter 10.7 "Timeout Request Header" of RFC 4918
 	 *      "HTTP Extensions for Web Distributed Authoring and Versioning (WebDAV)"</a>
 	 */
-	public static final String TIMEOUT = "Timeout";
+	String TIMEOUT = "Timeout";
 
 	/**
 	 * WebDAV Timeout Header Value "Second-"
@@ -158,7 +178,7 @@ public interface Headers {
 	 * @see <a href="http://www.webdav.org/specs/rfc4918.html#HEADER_Timeout">Chapter 10.7 "Timeout Request Header" of RFC 4918
 	 *      "HTTP Extensions for Web Distributed Authoring and Versioning (WebDAV)"</a>
 	 */
-	public static final String TIMEOUT_SECOND = "Second-";
+	String TIMEOUT_SECOND = "Second-";
 
 	/**
 	 * WebDAV Timeout Header Value "Infinite"
@@ -166,6 +186,6 @@ public interface Headers {
 	 * @see <a href="http://www.webdav.org/specs/rfc4918.html#HEADER_Timeout">Chapter 10.7 "Timeout Request Header" of RFC 4918
 	 *      "HTTP Extensions for Web Distributed Authoring and Versioning (WebDAV)"</a>
 	 */
-	public static final String TIMEOUT_INFINITE = "Infinite";
+	String TIMEOUT_INFINITE = "Infinite";
 
 }

@@ -22,6 +22,8 @@
 
 package org.jugs.webdav.jaxrs;
 
+import static org.jugs.webdav.jaxrs.Headers.DASL;
+import static org.jugs.webdav.jaxrs.Headers.DASL_BASICSEARCH;
 import static org.jugs.webdav.jaxrs.Headers.DAV;
 import static org.jugs.webdav.jaxrs.Headers.DEPTH;
 import static org.jugs.webdav.jaxrs.Headers.DEPTH_0;
@@ -49,6 +51,8 @@ import org.junit.jupiter.api.Test;
 public final class HeadersTest {
 	@Test
 	public final void webDAVConstantsProduceCorrectly() {
+		assertThat(DASL, is("DASL"));
+		assertThat(DASL_BASICSEARCH, is("<DAV:basicsearch>"));
 		assertThat(DAV, is("DAV"));
 		assertThat(DEPTH, is("Depth"));
 		assertThat(DEPTH_0, is("0"));

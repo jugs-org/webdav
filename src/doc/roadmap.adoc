@@ -6,6 +6,12 @@ If you like to see a particular feature, create an issue describing your idea.
 There is no time frame associated with any release version.
 
 
+* Version 3.5
+
+  ** WebDAV SEARCH (DASL, https://www.rfc-editor.org/rfc/rfc5323.html[RFC 5323]): protocol support in
+     `webdav-jaxrs` (done, see link:../../webdav-jaxrs/src/site/asciidoc/search.adoc[WebDAV SEARCH])
+  ** WebDAV SEARCH: search engine for the `fileserver` sample (planned)
+
 * Version 4.x
 
   ** update to https://jakarta.ee/specifications/restful-ws/4.0/[JAX-RS 4.0]

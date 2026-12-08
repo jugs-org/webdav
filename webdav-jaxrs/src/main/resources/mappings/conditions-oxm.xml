@@ -49,5 +49,17 @@
         <java-type name="PropFindFiniteDepth">
             <xml-root-element name="propfind-finite-depth" namespace="DAV:"/>
         </java-type>
+        <java-type name="SearchGrammarDiscoverySupported">
+            <xml-root-element name="search-grammar-discovery-supported" namespace="DAV:"/>
+        </java-type>
+        <java-type name="SearchGrammarSupported">
+            <xml-root-element name="search-grammar-supported" namespace="DAV:"/>
+        </java-type>
+        <java-type name="SearchMultipleScopeSupported">
+            <xml-root-element name="search-multiple-scope-supported" namespace="DAV:"/>
+        </java-type>
+        <java-type name="SearchScopeValid">
+            <xml-root-element name="search-scope-valid" namespace="DAV:"/>
+        </java-type>
     </java-types>
 </xml-bindings>

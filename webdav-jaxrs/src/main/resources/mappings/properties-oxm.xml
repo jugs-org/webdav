@@ -49,6 +49,9 @@
         <java-type name="GetLastModified">
             <xml-root-element name="getlastmodified" namespace="DAV:"/>
         </java-type>
+        <java-type name="Grammar">
+            <xml-root-element name="grammar" namespace="DAV:"/>
+        </java-type>
         <java-type name="LockDiscovery">
             <xml-root-element name="lockdiscovery" namespace="DAV:"/>
         </java-type>
@@ -57,6 +60,12 @@
         </java-type>
         <java-type name="SupportedLock">
             <xml-root-element name="supportedlock" namespace="DAV:"/>
+        </java-type>
+        <java-type name="SupportedQueryGrammar">
+            <xml-root-element name="supported-query-grammar" namespace="DAV:"/>
+        </java-type>
+        <java-type name="SupportedQueryGrammarSet">
+            <xml-root-element name="supported-query-grammar-set" namespace="DAV:"/>
         </java-type>
     </java-types>
 </xml-bindings>

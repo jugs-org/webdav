@@ -1,0 +1,213 @@
+= WebDAV SEARCH (DASL)
+
+This chapter describes the support for the `SEARCH` method defined by
+https://www.rfc-editor.org/rfc/rfc5323.html[RFC 5323 "Web Distributed Authoring and Versioning (WebDAV) SEARCH"]
+(also known as DASL), available since version 3.5.
+
+== What SEARCH Does
+
+`SEARCH` lets a client run a query against a server instead of walking a collection tree with
+`PROPFIND`. The client sends a `DAV:searchrequest` document using the `SEARCH` method, the server
+evaluates it against its own data and answers with a `DAV:multistatus` document listing the matching
+resources.
+
+The protocol consists of three parts:
+
+* the `SEARCH` method itself, carrying a `DAV:searchrequest` body,
+* the query schema discovery (QSD), which tells a client which properties and operators a server
+  understands, and
+* a handful of properties and preconditions which describe and validate the supported query
+  grammars and scopes.
+
+`webdav-jaxrs` provides the *protocol layer* for all three parts: the `@SEARCH` annotation, the JAXB
+model of the request and discovery documents, and the related headers, properties and preconditions.
+It does *not* contain a search engine. Evaluating a query is application logic and therefore has to
+be implemented by the application (see <<implementing-a-search-resource>>).
+
+== Enabling SEARCH in a Resource
+
+`SEARCH` is not part of WebDAV class 1, 2 or 3. A resource only supports it if it declares so
+explicitly, i.e. the application has to implement a resource method annotated with `@SEARCH`:
+
+	@SEARCH
+	@Consumes({ MediaType.APPLICATION_XML, MediaType.TEXT_XML })
+	@Produces({ MediaType.APPLICATION_XML, MediaType.TEXT_XML })
+	public Response search(final SearchRequest searchRequest) {
+		final List<Response> responses = mySearchEngine.evaluate(searchRequest);
+		return Response.ok(new MultiStatus(responses.toArray(new Response[0]))).build();
+	}
+
+`SearchRequest` is a JAXB root element, so JAX-RS unmarshals the request body for you. Its
+`getGrammar()` returns the contained grammar, normally a `BasicSearch`. Grammars which are not part
+of the JAXB context are rejected during unmarshalling with a `JAXBException`; to accept a custom
+grammar, register it as a custom extension (see `WebDAV.CUSTOM_EXTENSIONS`).
+
+Advertise the mandatory grammar with the `DASL` response header, for example in an `OPTIONS`
+response:
+
+	@OPTIONS
+	public Response options() {
+		return Response.ok()
+				.header(Headers.DASL, Headers.DASL_BASICSEARCH)
+				.build();
+	}
+
+`Headers.DASL` is the header name (`DASL`), `Headers.DASL_BASICSEARCH` its value for the mandatory
+`DAV:basicsearch` grammar (`<DAV:basicsearch>`).
+
+== Request Model
+
+The request model mirrors the grammar of RFC 5323 chapter 5. All classes live in the package
+`org.jugs.webdav.jaxrs.xml.search`:
+
+[cols="1,1,3"]
+|===
+|Class |XML element |Purpose
+
+|`SearchRequest` |`searchrequest` |Envelope of the request.
+|`BasicSearch` |`basicsearch` |The only grammar defined by RFC 5323: `select`, `from`, optional `where`, `orderby` and `limit`.
+|`Select` |`select` |Either `allprop` or an explicit `prop`.
+|`From`, `Scope` |`from`, `scope` |One or more scopes, each with an `href` and a `depth`, optionally `include-versions`.
+|`IncludeVersions` |`include-versions` |Marker element (singleton).
+|`Where` |`where` |Root of the operator tree.
+|`And`, `Or`, `Not` |`and`, `or`, `not` |Logical operators.
+|`Eq`, `Lt`, `Lte`, `Gt`, `Gte` |`eq`, `lt`, `lte`, `gt`, `gte` |Comparison operators, each with `prop` and `literal` or `typed-literal`, optionally `caseless`.
+|`IsCollection` |`is-collection` |Marker element (singleton).
+|`IsDefined`, `LanguageDefined` |`is-defined`, `language-defined` |Property tests.
+|`LanguageMatches` |`language-matches` |Property test with a language tag.
+|`Like` |`like` |Wildcard match, optionally `caseless`.
+|`Contains` |`contains` |Full text search on the content.
+|`Literal`, `TypedLiteral` |`literal`, `typed-literal` |Values; `TypedLiteral` carries an `xsi:type` attribute.
+|`OrderBy`, `Order` |`orderby`, `order` |Sorting by `prop` or `score`, with `ascending` or `descending`.
+|`Ascending`, `Descending`, `Score` |`ascending`, `descending`, `score` |Marker elements (singletons).
+|`Limit`, `NResults` |`limit`, `nresults` |Maximum number of results.
+|===
+
+The following request searches `/container1/` recursively for resources larger than 10000 bytes and
+sorts them by size:
+
+	<?xml version="1.0" encoding="utf-8"?>
+	<dav:searchrequest xmlns:dav="DAV:">
+		<dav:basicsearch>
+			<dav:select>
+				<dav:prop>
+					<dav:getcontentlength/>
+				</dav:prop>
+			</dav:select>
+			<dav:from>
+				<dav:scope>
+					<dav:href>/container1/</dav:href>
+					<dav:depth>infinity</dav:depth>
+				</dav:scope>
+			</dav:from>
+			<dav:where>
+				<dav:gt>
+					<dav:prop><dav:getcontentlength/></dav:prop>
+					<dav:literal>10000</dav:literal>
+				</dav:gt>
+			</dav:where>
+			<dav:orderby>
+				<dav:order>
+					<dav:prop><dav:getcontentlength/></dav:prop>
+					<dav:ascending/>
+				</dav:order>
+			</dav:orderby>
+		</dav:basicsearch>
+	</dav:searchrequest>
+
+== Building a Request in Java
+
+The same request can be built with the model classes, which is handy for client code and for tests:
+
+	final Prop contentLength = new Prop(GetContentLength.GETCONTENTLENGTH);
+	final SearchRequest request = new SearchRequest(new BasicSearch(
+			new Select(contentLength),
+			new From(new Scope(new HRef("/container1/"), Depth.INFINITY)),
+			new Where(new Gt(contentLength, new Literal("10000"))),
+			new OrderBy(new Order(contentLength, Ascending.ASCENDING)),
+			null));
+
+`BasicSearch` takes `select` and `from` mandatorily; `where`, `orderby` and `limit` may be `null`.
+All mandatory arguments are checked, a `NullArgumentException` is thrown for missing ones.
+
+Typed literals use the `xsi:type` attribute. MOXy renders the attribute prefix as `ns0` unless a
+namespace prefix mapper is configured. When you need the conventional `xsi` prefix, register one:
+
+	final Map<String, String> prefixes = new HashMap<>();
+	prefixes.put(XMLConstants.W3C_XML_SCHEMA_INSTANCE_NS_URI, "xsi");
+	marshaller.setProperty("eclipselink.namespace-prefix-mapper", prefixes);
+
+== Query Schema Discovery
+
+Clients that do not know the server's capabilities ask for them first. A `SEARCH` request containing
+a `DAV:query-schema-discovery` element asks for the query schema instead of a result list:
+
+	<dav:query-schema-discovery xmlns:dav="DAV:">
+		<dav:basicsearch/>
+	</dav:query-schema-discovery>
+
+The server answers with a `DAV:multistatus` whose `DAV:response` elements carry a
+`DAV:query-schema` element. `Response` has a corresponding constructor and getter:
+
+	final Response discovery = new Response(new HRef("/container1/"), status,
+			new QuerySchema(new BasicSearchSchema(properties, operators)));
+
+A `DAV:basicsearchschema` describes which properties are searchable, selectable, sortable or
+case-insensitive (`Properties` with `Propdesc` entries, including `AnyOtherProperty` as a catch-all
+and an optional `Datatype`), and which operators are supported together with their operands
+(`Operators` with `Opdesc` entries containing `OperandProperty`, `OperandLiteral` and
+`OperandTypedLiteral`). `Opdesc` keeps arbitrary operator elements as `@XmlAnyElement(lax = true)`
+content, so custom grammars can be described as well.
+
+A server can also advertise its grammars in a `DAV:supported-query-grammar-set` property
+(`SupportedQueryGrammarSet` with `SupportedQueryGrammar` entries, each containing a `Grammar` with
+the grammar's root element), and it can announce its capabilities with the preconditions
+`DAV:search-grammar-discovery-supported`, `DAV:search-grammar-supported` and
+`DAV:search-multiple-scope-supported`.
+
+== Preconditions
+
+The following preconditions are provided as JAXB root elements in
+`org.jugs.webdav.jaxrs.xml.conditions`:
+
+[cols="1,3"]
+|===
+|Class |Meaning
+
+|`SearchScopeValid` |A scope `href` did not resolve to a collection; contains the failing `DAV:response` elements.
+|`SearchGrammarSupported` |The grammar named in the `DASL` request header is not supported.
+|`SearchGrammarDiscoverySupported` |Query schema discovery is not supported for the addressed collection.
+|`SearchMultipleScopeSupported` |The server does not support more than one scope in a single request.
+|===
+
+[[implementing-a-search-resource]]
+== Implementing a Search Resource
+
+The library deliberately stops at the protocol. A search engine has to
+
+* validate the request (supported grammar, valid scopes, supported properties and operators) and
+  report failures using the preconditions above,
+* translate the operator tree into whatever the backend understands, and
+* return a `DAV:multistatus` with one `DAV:response` per match.
+
+If the result set is truncated because of `DAV:limit`/`DAV:nresults`, RFC 5323 requires a `207`
+(Multi-Status) response that additionally contains a `507` (Insufficient Storage) response for the
+URI of the search arbiter.
+
+The request body is unmarshalled before the resource method is invoked. Therefore a grammar or
+operator which is not registered in the JAXB context already fails during unmarshalling. To answer
+such a request with `422` (Unprocessable Entity) and the `DAV:search-grammar-supported` precondition
+as required by RFC 5323, register the extension classes as custom extensions or inspect the raw
+request body before it is unmarshalled.
+
+`fileserver` does not ship a search engine yet; it is planned as a separate step.
+
+== Limitations
+
+* Only the `DAV:basicsearch` grammar is modelled. Other grammars can be described in QSD
+  (`Opdesc` accepts arbitrary elements), but they have no dedicated Java classes.
+* `DAV:contains` requires full text support in the backend; the model class only transports the
+  phrase.
+* Unmarshalling resolves external entities if the underlying parser allows it. Applications that
+  accept untrusted request bodies should configure a hardened `XMLInputFactory`/`XMLReader` in
+  front of JAX-RS (this is not specific to `SEARCH`).

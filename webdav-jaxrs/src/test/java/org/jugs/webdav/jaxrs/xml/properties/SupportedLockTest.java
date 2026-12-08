@@ -36,8 +36,8 @@ import jakarta.xml.bind.annotation.XmlRootElement;
 import java.io.StringReader;
 
 import static java.lang.String.format;
-import static java.util.Arrays.asList;
 import static java.util.Collections.EMPTY_LIST;
+import static java.util.Collections.singletonList;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.sameInstance;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -59,7 +59,7 @@ public final class SupportedLockTest extends AbstractJaxbCoreFunctionality<Suppo
 
 	private static final Object[] SUPPORTEDLOCK = { SupportedLock.SUPPORTEDLOCK, "<dav:supportedlock xmlns:dav=\"DAV:\"/>", EMPTY_LIST };
 	private static final Object[] LOCKENTRY_CONSTRUCTOR = { new SupportedLock(LOCK_ENTRY), "<dav:supportedlock xmlns:dav=\"DAV:\"><dav:lockentry/></dav:supportedlock>",
-			asList(LOCK_ENTRY) };
+			singletonList(LOCK_ENTRY) };
 
 	@Test
 	void marshallingSupportedLock() throws JAXBException {

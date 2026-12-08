@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import jakarta.xml.bind.JAXBException;
 
 import static java.util.Arrays.asList;
+import static java.util.Collections.singletonList;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -50,7 +51,7 @@ public final class PropertyUpdateTest extends AbstractJaxbCoreFunctionality<Prop
 	}
 
 	private static final Object[] SINGLE_UPDATE = { new PropertyUpdate(REMOVE),
-			"<dav:propertyupdate xmlns:dav=\"DAV:\"><dav:remove><dav:prop/></dav:remove></dav:propertyupdate>", asList(REMOVE) };
+			"<dav:propertyupdate xmlns:dav=\"DAV:\"><dav:remove><dav:prop/></dav:remove></dav:propertyupdate>", singletonList(REMOVE) };
 	private static final Object[] MULTIPLE_UPDATES = { new PropertyUpdate(SET, REMOVE, SET),
 			"<dav:propertyupdate xmlns:dav=\"DAV:\"><dav:set><dav:prop/></dav:set><dav:remove><dav:prop/></dav:remove><dav:set><dav:prop/></dav:set></dav:propertyupdate>",
 			asList(SET, REMOVE, SET) };

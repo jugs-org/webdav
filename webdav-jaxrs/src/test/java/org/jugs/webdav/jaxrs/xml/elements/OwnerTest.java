@@ -30,8 +30,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import jakarta.xml.bind.JAXBException;
 
-import static java.util.Arrays.asList;
 import static java.util.Collections.EMPTY_LIST;
+import static java.util.Collections.singletonList;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -46,7 +46,7 @@ public final class OwnerTest extends AbstractJaxbCoreFunctionality<Owner> {
 	private static final String ANY = "ANY";
 
 	private static final Object[][] DATA_POINTS = { { new Owner(), "<dav:owner xmlns:dav=\"DAV:\"/>", EMPTY_LIST },
-			{ new Owner(ANY), "<dav:owner xmlns:dav=\"DAV:\">ANY</dav:owner>", asList(ANY) } };
+			{ new Owner(ANY), "<dav:owner xmlns:dav=\"DAV:\">ANY</dav:owner>", singletonList(ANY) } };
 
 	@ParameterizedTest(name = "[{index}]")
 	@ValueSource(ints = {0, 1})

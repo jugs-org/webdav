@@ -34,8 +34,8 @@ import jakarta.xml.bind.annotation.XmlRootElement;
 import java.io.StringReader;
 
 import static java.lang.String.format;
-import static java.util.Arrays.asList;
 import static java.util.Collections.EMPTY_LIST;
+import static java.util.Collections.singletonList;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.sameInstance;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -57,7 +57,7 @@ public final class LockDiscoveryTest extends AbstractJaxbCoreFunctionality<LockD
 
 	private static final Object[] LOCKDISCOVERY = { LockDiscovery.LOCKDISCOVERY, "<dav:lockdiscovery xmlns:dav=\"DAV:\"/>", EMPTY_LIST };
 	private static final Object[] ACTIVELOCKS_CONSTRUCTOR = { new LockDiscovery(ACTIVE_LOCK),
-			"<dav:lockdiscovery xmlns:dav=\"DAV:\"><dav:activelock/></dav:lockdiscovery>", asList(ACTIVE_LOCK) };
+			"<dav:lockdiscovery xmlns:dav=\"DAV:\"><dav:activelock/></dav:lockdiscovery>", singletonList(ACTIVE_LOCK) };
 
 	@Test
 	void marshallingLockdiscovery() throws JAXBException {

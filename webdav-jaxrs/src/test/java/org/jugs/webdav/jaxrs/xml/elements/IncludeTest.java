@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 
 import jakarta.xml.bind.JAXBException;
 
-import static java.util.Arrays.asList;
+import static java.util.Collections.singletonList;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -48,7 +48,7 @@ public final class IncludeTest extends AbstractJaxbCoreFunctionality<Include> {
 
 	private static final Object CREATION_DATE = new CreationDate();
 	private static final Object[] SINGLE_VALUE_CONSTRUCTOR = { new Include(CREATION_DATE), "<dav:include xmlns:dav=\"DAV:\"><dav:creationdate/></dav:include>",
-			asList(CREATION_DATE) };
+			singletonList(CREATION_DATE) };
 
 	@Test
 	void testMarshalling() throws JAXBException {

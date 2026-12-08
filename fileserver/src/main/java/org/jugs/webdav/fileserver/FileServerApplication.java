@@ -26,6 +26,7 @@ import org.slf4j.LoggerFactory;
 
 import jakarta.xml.bind.JAXBException;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -59,7 +60,7 @@ public class FileServerApplication extends Application {
 	@Override
 	public Set<Object> getSingletons() {
 		try {
-			return new HashSet<Object>(Arrays.asList(new WebDavContextResolver(entityClasses.toArray(new Class[entityClasses.size()]))));
+			return new HashSet<Object>(Collections.singletonList(new WebDavContextResolver(entityClasses.toArray(new Class[entityClasses.size()]))));
 		} catch (final JAXBException e) {
 			logger.error("no singletons:", e);
 			e.printStackTrace();

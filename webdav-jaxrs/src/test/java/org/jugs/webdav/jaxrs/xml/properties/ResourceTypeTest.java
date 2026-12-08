@@ -34,8 +34,8 @@ import jakarta.xml.bind.annotation.XmlRootElement;
 import java.io.StringReader;
 
 import static java.lang.String.format;
-import static java.util.Arrays.asList;
 import static java.util.Collections.EMPTY_LIST;
+import static java.util.Collections.singletonList;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.sameInstance;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -57,9 +57,9 @@ public final class ResourceTypeTest extends AbstractJaxbCoreFunctionality<Resour
 
 	private static final Object[] RESOURCETYPE = { ResourceType.RESOURCETYPE, "<dav:resourcetype xmlns:dav=\"DAV:\"/>", EMPTY_LIST };
 	private static final Object[] COLLECTION = { ResourceType.COLLECTION, "<dav:resourcetype xmlns:dav=\"DAV:\"><dav:collection/></dav:resourcetype>",
-			asList(RESOURCE_TYPE) };
+			singletonList(RESOURCE_TYPE) };
 	private static final Object[] RESOURCETYPE_CONSTRUCTOR = { new ResourceType(RESOURCE_TYPE),
-			"<dav:resourcetype xmlns:dav=\"DAV:\"><dav:collection/></dav:resourcetype>", asList(RESOURCE_TYPE) };
+			"<dav:resourcetype xmlns:dav=\"DAV:\"><dav:collection/></dav:resourcetype>", singletonList(RESOURCE_TYPE) };
 
 	@Test
 	void marshallingResourcetype() throws JAXBException {

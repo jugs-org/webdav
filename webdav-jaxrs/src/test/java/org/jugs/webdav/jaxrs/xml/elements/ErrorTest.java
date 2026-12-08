@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import jakarta.xml.bind.JAXBException;
 
 import static java.util.Arrays.asList;
+import static java.util.Collections.singletonList;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -48,7 +49,7 @@ public final class ErrorTest extends AbstractJaxbCoreFunctionality<Error> {
 
 	private static final Object FIRST_ERROR = new Prop();
 	private static final Object SECOND_ERROR = GetContentLanguage.GETCONTENTLANGUAGE;
-	private static final Object[] ONE_ERROR = { new Error(FIRST_ERROR), "<dav:error xmlns:dav=\"DAV:\"><dav:prop/></dav:error>", asList(FIRST_ERROR) };
+	private static final Object[] ONE_ERROR = { new Error(FIRST_ERROR), "<dav:error xmlns:dav=\"DAV:\"><dav:prop/></dav:error>", singletonList(FIRST_ERROR) };
 	private static final Object[] TWO_ERRORS = { new Error(FIRST_ERROR, SECOND_ERROR), "<dav:error xmlns:dav=\"DAV:\"><dav:prop/><dav:getcontentlanguage/></dav:error>",
 			asList(FIRST_ERROR, SECOND_ERROR) };
 

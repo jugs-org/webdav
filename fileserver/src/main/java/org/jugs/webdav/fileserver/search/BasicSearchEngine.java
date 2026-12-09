@@ -1,0 +1,238 @@
+/*
+ * Copyright (c) 2026 by Oli B.
+ *
+ * This file is part of webdav-jaxrs.
+ *
+ * webdav-jaxrs is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * webdav-jaxrs is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with webdav-jaxrs.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package org.jugs.webdav.fileserver.search;
+
+import org.jugs.webdav.fileserver.search.SearchEngineException.Reason;
+import org.jugs.webdav.jaxrs.xml.search.And;
+import org.jugs.webdav.jaxrs.xml.search.BasicSearch;
+import org.jugs.webdav.jaxrs.xml.search.ComparisonOperator;
+import org.jugs.webdav.jaxrs.xml.search.Contains;
+import org.jugs.webdav.jaxrs.xml.search.Eq;
+import org.jugs.webdav.jaxrs.xml.search.Gt;
+import org.jugs.webdav.jaxrs.xml.search.Gte;
+import org.jugs.webdav.jaxrs.xml.search.IsCollection;
+import org.jugs.webdav.jaxrs.xml.search.IsDefined;
+import org.jugs.webdav.jaxrs.xml.search.LanguageDefined;
+import org.jugs.webdav.jaxrs.xml.search.LanguageMatches;
+import org.jugs.webdav.jaxrs.xml.search.Like;
+import org.jugs.webdav.jaxrs.xml.search.Limit;
+import org.jugs.webdav.jaxrs.xml.search.Lt;
+import org.jugs.webdav.jaxrs.xml.search.Lte;
+import org.jugs.webdav.jaxrs.xml.search.Not;
+import org.jugs.webdav.jaxrs.xml.search.Or;
+import org.jugs.webdav.jaxrs.xml.search.Order;
+import org.jugs.webdav.jaxrs.xml.search.OrderBy;
+import org.jugs.webdav.jaxrs.xml.search.SearchOperator;
+import org.jugs.webdav.jaxrs.xml.search.Where;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.regex.Pattern;
+
+/**
+ * Default implementation of the {@link SearchEngine}. It evaluates the operators <code>and</code>, <code>or</code>, <code>not</code>,
+ * <code>eq</code>, <code>lt</code>, <code>lte</code>, <code>gt</code>, <code>gte</code>, <code>like</code>, <code>is-defined</code> and
+ * <code>is-collection</code> on the live properties of the local file system. Content search (<code>contains</code>) and language operators are
+ * rejected, since they are either expensive or not applicable to a plain file system.
+ *
+ * @author oboehm
+ * @since 3.5
+ */
+public final class BasicSearchEngine implements SearchEngine {
+
+    private static final String REGEX_META_CHARACTERS = "\\.[]{}()<>*+-=!?^$|";
+
+    @Override
+    public ResultSet search(final BasicSearch search, final SearchScope scope) throws SearchEngineException {
+        final List<SearchResult> matches = new ArrayList<>();
+        for (final File file : scope.files()) {
+            if (matches(file, search.getWhere())) {
+                matches.add(new SearchResult(file, scope.uriOf(file)));
+            }
+        }
+        sort(matches, search.getOrderBy());
+        return limit(matches, search.getLimit());
+    }
+
+    private static boolean matches(final File file, final Where where) throws SearchEngineException {
+        return where == null || matches(file, where.getOperator());
+    }
+
+    private static boolean matches(final File file, final SearchOperator operator) throws SearchEngineException {
+        if (operator instanceof And) {
+            for (final SearchOperator operand : ((And) operator).getOperators()) {
+                if (!matches(file, operand)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        if (operator instanceof Or) {
+            for (final SearchOperator operand : ((Or) operator).getOperators()) {
+                if (matches(file, operand)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        if (operator instanceof Not) {
+            return !matches(file, ((Not) operator).getOperator());
+        }
+        if (operator instanceof IsCollection) {
+            return file.isDirectory();
+        }
+        if (operator instanceof IsDefined) {
+            return PropertyAccessor.read(((IsDefined) operator).getProp(), file).isPresent();
+        }
+        if (operator instanceof ComparisonOperator) {
+            return matches(file, (ComparisonOperator) operator);
+        }
+        if (operator instanceof Like) {
+            return matches(file, (Like) operator);
+        }
+        if (operator instanceof Contains) {
+            throw unsupported("DAV:contains");
+        }
+        if (operator instanceof LanguageMatches) {
+            throw unsupported("DAV:language-matches");
+        }
+        if (operator instanceof LanguageDefined) {
+            throw unsupported("DAV:language-defined");
+        }
+        throw unsupported(operator.getClass().getSimpleName());
+    }
+
+    private static boolean matches(final File file, final ComparisonOperator operator) throws SearchEngineException {
+        final Optional<PropertyValue> property = PropertyAccessor.read(operator.getProp(), file);
+        if (property.isEmpty()) {
+            return false;
+        }
+        final PropertyValue actual = property.get();
+        final PropertyValue expected = literal(operator, actual.getType());
+        final int result = actual.compareTo(expected, isCaseless(operator.getCaseless()));
+        if (operator instanceof Eq) {
+            return result == 0;
+        }
+        if (operator instanceof Lt) {
+            return result < 0;
+        }
+        if (operator instanceof Lte) {
+            return result <= 0;
+        }
+        if (operator instanceof Gt) {
+            return result > 0;
+        }
+        if (operator instanceof Gte) {
+            return result >= 0;
+        }
+        throw unsupported(operator.getClass().getSimpleName());
+    }
+
+    private static boolean matches(final File file, final Like like) {
+        final Optional<PropertyValue> property = PropertyAccessor.read(like.getProp(), file);
+        if (property.isEmpty()) {
+            return false;
+        }
+        final int flags = isCaseless(like.getCaseless()) ? Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE : 0;
+        return Pattern.compile(likePattern(like.getLiteral().getValue()), flags).matcher(property.get().getText()).matches();
+    }
+
+    private static PropertyValue literal(final ComparisonOperator operator, final PropertyValue.Type type) throws SearchEngineException {
+        if (operator.getLiteral() != null) {
+            return PropertyValue.parse(type, operator.getLiteral().getValue());
+        }
+        if (operator.getTypedLiteral() != null) {
+            return PropertyValue.parse(type, operator.getTypedLiteral().getValue());
+        }
+        throw new SearchEngineException(Reason.UNSUPPORTED_OPERATOR, "The comparison operator contains no DAV:literal.");
+    }
+
+    private static boolean isCaseless(final String caseless) {
+        return "yes".equalsIgnoreCase(caseless);
+    }
+
+    /**
+     * Converts a <code>DAV:like</code> pattern into a regular expression: <code>%</code> matches any sequence, <code>_</code> a single character.
+     */
+    private static String likePattern(final String literal) {
+        final StringBuilder regex = new StringBuilder();
+        for (int i = 0; i < literal.length(); i++) {
+            final char character = literal.charAt(i);
+            if (character == '%') {
+                regex.append(".*");
+            } else if (character == '_') {
+                regex.append('.');
+            } else {
+                if (REGEX_META_CHARACTERS.indexOf(character) >= 0) {
+                    regex.append('\\');
+                }
+                regex.append(character);
+            }
+        }
+        return regex.toString();
+    }
+
+    private static void sort(final List<SearchResult> results, final OrderBy orderBy) throws SearchEngineException {
+        if (orderBy == null) {
+            return;
+        }
+        Comparator<SearchResult> comparator = null;
+        for (final Order order : orderBy.getOrders()) {
+            if (order.getScore() != null) {
+                throw unsupported("DAV:score");
+            }
+            final Object property = PropertyAccessor.singleProperty(order.getProp());
+            if (property == null) {
+                throw new SearchEngineException(Reason.UNSUPPORTED_OPERATOR, "The DAV:order contains no property.");
+            }
+            final boolean caseless = isCaseless(order.getCaseless());
+            final int direction = order.getDescending() != null ? -1 : 1;
+            final Comparator<SearchResult> byProperty = (left, right) -> compare(left.getFile(), right.getFile(), property, caseless, direction);
+            comparator = comparator == null ? byProperty : comparator.thenComparing(byProperty);
+        }
+        results.sort(comparator);
+    }
+
+    private static int compare(final File left, final File right, final Object property, final boolean caseless, final int direction) {
+        final PropertyValue leftValue = PropertyAccessor.read(property, left).orElse(null);
+        final PropertyValue rightValue = PropertyAccessor.read(property, right).orElse(null);
+        if (leftValue == null || rightValue == null) {
+            return leftValue == null ? (rightValue == null ? 0 : 1) : -1;
+        }
+        return direction * leftValue.compareTo(rightValue, caseless);
+    }
+
+    private static ResultSet limit(final List<SearchResult> matches, final Limit limit) {
+        if (limit == null) {
+            return new ResultSet(matches, false);
+        }
+        final int max = limit.getNResults().getNResults();
+        if (matches.size() > max) {
+            return new ResultSet(new ArrayList<>(matches.subList(0, max)), true);
+        }
+        return new ResultSet(matches, false);
+    }
+
+    private static SearchEngineException unsupported(final String element) {
+        return new SearchEngineException(Reason.UNSUPPORTED_OPERATOR, "'" + element + "' is not supported by the file server's search engine.");
+    }
+}

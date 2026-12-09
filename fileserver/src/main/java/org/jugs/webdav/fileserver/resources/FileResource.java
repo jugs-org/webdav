@@ -175,7 +175,7 @@ public class FileResource extends AbstractResource {
 		 * builder.header("Allow","");
 		 * OPTIONS, GET, HEAD, DELETE, PROPPATCH, COPY, MOVE, LOCK, UNLOCK, PROPFIND, PUT
 		 */
-		builder.header("Allow","OPTIONS,GET,MOVE,PUT,PROPPATCH,PROPFIND");
+		builder.header("Allow","OPTIONS,GET,MOVE,PUT,PROPPATCH,PROPFIND,SEARCH");
 		return logResponse("OPTIONS", builder.build());
 	}
 }

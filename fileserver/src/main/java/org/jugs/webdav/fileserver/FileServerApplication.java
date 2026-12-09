@@ -20,22 +20,23 @@ package org.jugs.webdav.fileserver;
 
 import jakarta.ws.rs.core.Application;
 import org.jugs.webdav.fileserver.resources.FileServerResource;
-import org.jugs.webdav.jaxrs.xml.WebDavContextResolver;
+import org.jugs.webdav.jaxrs.WebDAV;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import jakarta.xml.bind.JAXBException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 
 public class FileServerApplication extends Application {
 	public final static String RESOURCE_NAME = "fileserver";
 	
-	protected Set<Class<?>> entityClasses = new HashSet<Class<?>>();
-	protected Set<Class<?>> serviceClasses = new HashSet<Class<?>>();
+	protected Set<Class<?>> entityClasses = new HashSet<>();
+	protected Set<Class<?>> serviceClasses = new HashSet<>();
 
 	private static final Logger logger = LoggerFactory.getLogger(FileServerApplication.class.getName());
 
@@ -56,16 +57,26 @@ public class FileServerApplication extends Application {
 	public Set<Class<?>> getClasses() {
 		return serviceClasses;
 	}
-	
+
+	/**
+	 * Registers the {@link WebDAV} feature instead of the deprecated {@code WebDavContextResolver}. Only the feature creates a JAXB context which
+	 * knows all WebDAV XML elements including the ones of WebDAV SEARCH (RFC 5323).
+	 *
+	 * @return the feature as single provider instance
+	 */
 	@Override
 	public Set<Object> getSingletons() {
-		try {
-			return new HashSet<Object>(Collections.singletonList(new WebDavContextResolver(entityClasses.toArray(new Class[entityClasses.size()]))));
-		} catch (final JAXBException e) {
-			logger.error("no singletons:", e);
-			e.printStackTrace();
-			System.out.println("Fuck!!!!!!");
-			return null;
+		return new HashSet<Object>(Collections.singletonList(new WebDAV()));
+	}
+
+	/**
+	 * @return the custom XML elements registered via {@link #registerEntity(Class[])}, as expected by the {@link WebDAV} feature
+	 */
+	@Override
+	public Map<String, Object> getProperties() {
+		if (entityClasses.isEmpty()) {
+			return Collections.emptyMap();
 		}
+		return Collections.<String, Object>singletonMap(WebDAV.CUSTOM_EXTENSIONS, new ArrayList<>(entityClasses));
 	}
 }

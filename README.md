@@ -23,8 +23,8 @@ Since 2.1 some webdav projects and samples received from [Markus Karg](http://ww
   discovery — see [search.adoc](webdav-jaxrs/src/site/asciidoc/search.adoc)
 
 **Note:** `SEARCH` is optional in WebDAV. The library provides the protocol layer only; a server
-must implement the `@SEARCH` resource and a search engine explicitly. `fileserver` does not ship a
-search engine yet.
+must implement the `@SEARCH` resource and a search engine explicitly. The [fileserver](fileserver/README.md)
+sample contains a small `DAV:basicsearch` engine as a reference implementation.
 
 
 ## More Infos

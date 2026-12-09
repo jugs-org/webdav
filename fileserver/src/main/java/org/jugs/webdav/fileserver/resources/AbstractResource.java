@@ -21,11 +21,25 @@ package org.jugs.webdav.fileserver.resources;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.*;
 import jakarta.ws.rs.core.Response.ResponseBuilder;
+import jakarta.ws.rs.ext.MessageBodyReader;
 import jakarta.ws.rs.ext.Providers;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
+import org.jugs.webdav.fileserver.search.BasicSearchEngine;
+import org.jugs.webdav.fileserver.search.ResultSet;
+import org.jugs.webdav.fileserver.search.ScopeResolver;
+import org.jugs.webdav.fileserver.search.SearchEngine;
+import org.jugs.webdav.fileserver.search.SearchEngineException;
+import org.jugs.webdav.fileserver.search.SearchResponseBuilder;
+import org.jugs.webdav.fileserver.search.SearchScope;
+import org.jugs.webdav.jaxrs.ResponseStatus;
+import org.jugs.webdav.jaxrs.xml.conditions.SearchGrammarSupported;
+import org.jugs.webdav.jaxrs.xml.conditions.SearchMultipleScopeSupported;
+import org.jugs.webdav.jaxrs.xml.conditions.SearchScopeValid;
 import org.jugs.webdav.jaxrs.xml.elements.*;
 import org.jugs.webdav.jaxrs.xml.properties.LockDiscovery;
+import org.jugs.webdav.jaxrs.xml.search.BasicSearch;
+import org.jugs.webdav.jaxrs.xml.search.SearchRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -33,17 +47,25 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.annotation.Annotation;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.text.MessageFormat;
 
+import static jakarta.ws.rs.core.MediaType.APPLICATION_XML_TYPE;
+import static jakarta.ws.rs.core.Response.Status.BAD_REQUEST;
+import static jakarta.ws.rs.core.Response.Status.CONFLICT;
+import static org.jugs.webdav.jaxrs.Headers.DASL;
+import static org.jugs.webdav.jaxrs.Headers.DASL_BASICSEARCH;
 import static org.jugs.webdav.jaxrs.Headers.DAV;
+import static org.jugs.webdav.jaxrs.ResponseStatus.UNPROCESSABLE_ENTITY;
 
 
 
 public abstract class AbstractResource implements WebDavResource {
 	private final static Logger logger = LoggerFactory.getLogger(WebDavResource.class);
+	private static final SearchEngine SEARCH_ENGINE = new BasicSearchEngine();
 	protected String url;
 	protected File resource;
 	
@@ -128,7 +150,69 @@ public abstract class AbstractResource implements WebDavResource {
 		logRequest("PROPFIND", uriInfo);
 		return logResponse("PROPFIND", uriInfo, jakarta.ws.rs.core.Response.status(404).build());
 	}
-	
+
+	@Override
+	public jakarta.ws.rs.core.Response search(final UriInfo uriInfo, final InputStream entityStream, final long contentLength,
+			final Providers providers, final HttpHeaders httpHeaders) throws IOException {
+		logRequest("SEARCH", uriInfo);
+		if (contentLength <= 0) {
+			logger.debug("SEARCH without body.");
+			return logResponse("SEARCH", uriInfo, error(BAD_REQUEST.getStatusCode()).build());
+		}
+
+		final SearchRequest request;
+		try {
+			final MessageBodyReader<SearchRequest> reader = providers.getMessageBodyReader(SearchRequest.class, SearchRequest.class,
+					new Annotation[0], APPLICATION_XML_TYPE);
+			request = reader.readFrom(SearchRequest.class, SearchRequest.class, new Annotation[0], APPLICATION_XML_TYPE,
+					httpHeaders.getRequestHeaders(), entityStream);
+		} catch (final RuntimeException e) {
+			logger.info("SEARCH of '{}' contains an unreadable body: {}", uriInfo.getRequestUri(), e.getMessage());
+			logger.debug("Details:", e);
+			return logResponse("SEARCH", uriInfo, error(BAD_REQUEST.getStatusCode()).build());
+		}
+
+		if (!(request.getGrammar() instanceof BasicSearch basicSearch)) {
+			logger.info("SEARCH of '{}' uses an unsupported grammar.", uriInfo.getRequestUri());
+			return logResponse("SEARCH", uriInfo, error(UNPROCESSABLE_ENTITY.getStatusCode(), SearchGrammarSupported.SEARCH_GRAMMAR_SUPPORTED).build());
+		}
+
+        try {
+			final SearchScope scope = ScopeResolver.resolve(basicSearch.getFrom(), uriInfo, new File(FileServerResource.davFolder));
+			final ResultSet resultSet = SEARCH_ENGINE.search(basicSearch, scope);
+			logger.debug("SEARCH in '{}' found {} resource(s).", scope, resultSet.getResults().size());
+			return logResponse("SEARCH", uriInfo, withDavHeader(jakarta.ws.rs.core.Response
+					.status(ResponseStatus.MULTI_STATUS)
+					.entity(SearchResponseBuilder.build(resultSet, basicSearch, uriInfo.getRequestUri()))).build());
+		} catch (final SearchEngineException e) {
+			logger.info("SEARCH of '{}' was rejected: {}", uriInfo.getRequestUri(), e.getMessage());
+			return logResponse("SEARCH", uriInfo, error(uriInfo, e).build());
+		}
+	}
+
+	private ResponseBuilder error(final int status) {
+		return withDavHeader(jakarta.ws.rs.core.Response.status(status));
+	}
+
+	private ResponseBuilder error(final int status, final Object condition) {
+		return withDavHeader(jakarta.ws.rs.core.Response.status(status)
+				.entity(new org.jugs.webdav.jaxrs.xml.elements.Error(condition)));
+	}
+
+	private ResponseBuilder error(final UriInfo uriInfo, final SearchEngineException e) {
+        return switch (e.getReason()) {
+            case INVALID_SCOPE -> {
+                final Status conflict = new Status(Response.Status.CONFLICT);
+                yield error(CONFLICT.getStatusCode(),
+                        new SearchScopeValid(new org.jugs.webdav.jaxrs.xml.elements.Response(
+                                conflict, null, null, null, new HRef(uriInfo.getRequestUri()))));
+            }
+            case MULTIPLE_SCOPES -> error(UNPROCESSABLE_ENTITY.getStatusCode(),
+                    SearchMultipleScopeSupported.SEARCH_MULTIPLE_SCOPE_SUPPORTED);
+            default -> error(UNPROCESSABLE_ENTITY.getStatusCode(), SearchGrammarSupported.SEARCH_GRAMMAR_SUPPORTED);
+        };
+	}
+
 	@Override
 	public jakarta.ws.rs.core.Response proppatch(){
 		logger.trace("Abstract - proppatch(..)");
@@ -161,13 +245,14 @@ public abstract class AbstractResource implements WebDavResource {
 		 * builder.header("Allow","");
 		 * OPTIONS, GET, HEAD, DELETE, PROPPATCH, COPY, MOVE, LOCK, UNLOCK, PROPFIND, PUT
 		 */
-		builder.header("Allow","OPTIONS,GET,HEAD,POST,DELETE,PROPPATCH,PROPFIND,COPY,MOVE,PUT,MKCOL,LOCK,UNLOCK");
+		builder.header("Allow","OPTIONS,GET,HEAD,POST,DELETE,PROPPATCH,PROPFIND,SEARCH,COPY,MOVE,PUT,MKCOL,LOCK,UNLOCK");
 		return logResponse("OPTIONS", builder.build());
 	}
 
 	protected ResponseBuilder withDavHeader(ResponseBuilder builder) {
 		builder.header(DAV, "1,2,3");
 		builder.header("MS-Author-Via", "DAV");
+		builder.header(DASL, DASL_BASICSEARCH);
 		return builder;
 	}
 

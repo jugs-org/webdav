@@ -200,7 +200,59 @@ such a request with `422` (Unprocessable Entity) and the `DAV:search-grammar-sup
 as required by RFC 5323, register the extension classes as custom extensions or inspect the raw
 request body before it is unmarshalled.
 
-`fileserver` does not ship a search engine yet; it is planned as a separate step.
+[[fileserver]]
+== SEARCH in the File Server
+
+The `fileserver` sample ships a small search engine (`org.jugs.webdav.fileserver.search`) which
+evaluates `DAV:basicsearch` queries against the published folder. `OPTIONS` announces the
+feature:
+
+	$ curl -i -X OPTIONS http://localhost:80/fileserver
+	HTTP/1.1 200 OK
+	Allow: OPTIONS,GET,HEAD,POST,DELETE,PROPPATCH,PROPFIND,SEARCH,COPY,MOVE,PUT,MKCOL,LOCK,UNLOCK
+	DASL: <DAV:basicsearch>
+
+A query that finds all resources below `/fileserver/container1` which are larger than 10000
+bytes, ordered by their display name:
+
+	$ curl -i -X SEARCH -H 'Content-Type: application/xml' --data-binary @- \
+	    http://localhost:80/fileserver <<'EOF'
+	<?xml version="1.0" encoding="UTF-8"?>
+	<dav:searchrequest xmlns:dav="DAV:">
+	  <dav:basicsearch>
+	    <dav:select>
+	      <dav:prop><dav:displayname/><dav:getcontentlength/></dav:prop>
+	    </dav:select>
+	    <dav:from>
+	      <dav:scope>
+	        <dav:href>http://localhost:80/fileserver/container1</dav:href>
+	        <dav:depth>infinity</dav:depth>
+	      </dav:scope>
+	    </dav:from>
+	    <dav:where>
+	      <dav:gt>
+	        <dav:prop><dav:getcontentlength/></dav:prop>
+	        <dav:literal>10000</dav:literal>
+	      </dav:gt>
+	    </dav:where>
+	    <dav:orderby>
+	      <dav:order>
+	        <dav:prop><dav:displayname/></dav:prop>
+	        <dav:ascending/>
+	      </dav:order>
+	    </dav:orderby>
+	    <dav:limit><dav:nresults>100</dav:nresults></dav:limit>
+	  </dav:basicsearch>
+	</dav:searchrequest>
+	EOF
+
+The file server's engine supports `and`, `or`, `not`, `eq`, `lt`, `lte`, `gt`, `gte`, `like`,
+`is-defined` and `is-collection` on `DAV:creationdate`, `DAV:getlastmodified`,
+`DAV:getcontentlength`, `DAV:getcontenttype`, `DAV:displayname` and `DAV:resourcetype`. A
+`DAV:contains` or `language-*` operator is answered with `422` (Unprocessable Entity), an unknown
+or non-collection scope with `409` (Conflict) and `DAV:search-scope-valid`. Only a single scope is
+supported. `DAV:depth` restricts the recursion to `0`, `1` or `infinity`; `infinity` is capped at
+64 levels and 100000 resources.
 
 == Limitations
 

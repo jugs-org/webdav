@@ -60,6 +60,12 @@ public interface WebDavResource {
 	@PROPFIND
 	jakarta.ws.rs.core.Response propfind(@Context final UriInfo uriInfo,
 			@HeaderParam(DEPTH) final int depth, final InputStream entityStream, @HeaderParam(CONTENT_LENGTH) final long contentLength, @Context final Providers providers, @Context final HttpHeaders httpHeaders) throws URISyntaxException, IOException;
+
+	@Consumes({ "application/xml", "text/xml" })
+	@Produces("application/xml")
+	@SEARCH
+	jakarta.ws.rs.core.Response search(@Context final UriInfo uriInfo, final InputStream entityStream,
+			@HeaderParam(CONTENT_LENGTH) final long contentLength, @Context final Providers providers, @Context final HttpHeaders httpHeaders) throws IOException;
 	
 	@PROPPATCH
 	jakarta.ws.rs.core.Response proppatch();

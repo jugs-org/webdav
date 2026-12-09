@@ -1,0 +1,64 @@
+/*
+ * Copyright (c) 2026 by Oli B.
+ *
+ * This file is part of webdav-jaxrs.
+ *
+ * webdav-jaxrs is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * webdav-jaxrs is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with webdav-jaxrs.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package org.jugs.webdav.fileserver.search;
+
+import java.io.Serial;
+
+/**
+ * Signals that a SEARCH request cannot be processed by the {@link SearchEngine}. The {@link Reason} tells the resource how to map the failure onto a
+ * HTTP status code and a RFC 5323 precondition.
+ *
+ * @author oboehm
+ * @since 3.5
+ */
+public final class SearchEngineException extends Exception {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * Reason why a SEARCH request was rejected.
+     */
+    public enum Reason {
+        /** A search operator is not supported by the engine (e.g. <code>contains</code>) - maps to <code>422</code>. */
+        UNSUPPORTED_OPERATOR,
+        /** A literal cannot be interpreted as the type of the compared property - maps to <code>422</code>. */
+        MALFORMED_LITERAL,
+        /** The requested scope does not exist or is not a collection - maps to <code>409</code>. */
+        INVALID_SCOPE,
+        /** More than one scope was requested - maps to <code>422</code>. */
+        MULTIPLE_SCOPES
+    }
+
+    private final Reason reason;
+
+    public SearchEngineException(final Reason reason, final String message) {
+        super(message);
+        this.reason = reason;
+    }
+
+    public SearchEngineException(final Reason reason, final String message, final Throwable cause) {
+        super(message, cause);
+        this.reason = reason;
+    }
+
+    public Reason getReason() {
+        return this.reason;
+    }
+}

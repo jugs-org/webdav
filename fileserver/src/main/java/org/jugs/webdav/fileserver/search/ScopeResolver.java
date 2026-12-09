@@ -1,0 +1,124 @@
+/*
+ * Copyright (c) 2026 by Oli B.
+ *
+ * This file is part of webdav-jaxrs.
+ *
+ * webdav-jaxrs is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * webdav-jaxrs is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with webdav-jaxrs.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package org.jugs.webdav.fileserver.search;
+
+import jakarta.ws.rs.core.UriInfo;
+import org.jugs.webdav.fileserver.FileServerApplication;
+import org.jugs.webdav.fileserver.search.SearchEngineException.Reason;
+import org.jugs.webdav.jaxrs.xml.elements.Depth;
+import org.jugs.webdav.jaxrs.xml.search.From;
+import org.jugs.webdav.jaxrs.xml.search.Scope;
+
+import java.io.File;
+import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.List;
+
+/**
+ * Translates the <code>DAV:from</code> element of a SEARCH request into a {@link SearchScope} of the local file system.
+ * <p>
+ * Version 1 of the search engine supports exactly one scope. A scope must point to an existing collection below the published folder; everything else
+ * is rejected with {@link Reason#INVALID_SCOPE} or {@link Reason#MULTIPLE_SCOPES}.
+ *
+ * @author oboehm
+ * @since 3.5
+ */
+public final class ScopeResolver {
+
+    private static final String CONTEXT_PATH = "/" + FileServerApplication.RESOURCE_NAME;
+
+    private ScopeResolver() {
+    }
+
+    /**
+     * Resolves the single scope of a SEARCH request.
+     *
+     * @param from       the <code>DAV:from</code> element of the request
+     * @param uriInfo    the URI information of the current request
+     * @param serverRoot the folder which is published by the file server
+     * @return the resolved scope
+     * @throws SearchEngineException if the scope is invalid or if more than one scope was requested
+     */
+    public static SearchScope resolve(final From from, final UriInfo uriInfo, final File serverRoot) throws SearchEngineException {
+        final List<Scope> scopes = from == null ? List.of() : from.getScopes();
+        if (scopes.size() != 1) {
+            throw new SearchEngineException(Reason.MULTIPLE_SCOPES, "Exactly one scope is supported, but " + scopes.size() + " were requested.");
+        }
+        final Scope scope = scopes.get(0);
+        if (scope.getIncludeVersions() != null) {
+            throw new SearchEngineException(Reason.UNSUPPORTED_OPERATOR, "DAV:include-versions is not supported.");
+        }
+        final Depth depth = scope.getDepth();
+        if (depth == null) {
+            throw new SearchEngineException(Reason.INVALID_SCOPE, "The scope contains no DAV:depth.");
+        }
+        final String relative = relativePath(scope);
+        final File root = resolveFile(serverRoot, relative);
+        if (!root.exists() || !root.isDirectory()) {
+            throw new SearchEngineException(Reason.INVALID_SCOPE, "'" + relative + "' is not an existing collection.");
+        }
+        return new SearchScope(root, absoluteUri(uriInfo, relative), depth);
+    }
+
+    private static String relativePath(final Scope scope) throws SearchEngineException {
+        final String value = scope.getHRef().getValue();
+        final String path;
+        try {
+            path = new URI(value).getPath();
+        } catch (final URISyntaxException e) {
+            throw new SearchEngineException(Reason.INVALID_SCOPE, "'" + value + "' is not a valid URI.", e);
+        }
+        if (path == null) {
+            throw new SearchEngineException(Reason.INVALID_SCOPE, "'" + value + "' contains no path.");
+        }
+        // URI.getPath() returns the already decoded path, so it must not be decoded a second time
+        if (!path.startsWith("/")) {
+            return path;
+        }
+        if (path.equals(CONTEXT_PATH)) {
+            return "";
+        }
+        if (!path.startsWith(CONTEXT_PATH + "/")) {
+            throw new SearchEngineException(Reason.INVALID_SCOPE, "'" + value + "' is outside of " + CONTEXT_PATH + ".");
+        }
+        return path.substring(CONTEXT_PATH.length() + 1);
+    }
+
+    private static File resolveFile(final File serverRoot, final String relative) throws SearchEngineException {
+        try {
+            final File root = serverRoot.getCanonicalFile();
+            final File file = new File(serverRoot, relative).getCanonicalFile();
+            if (!file.equals(root) && !file.getPath().startsWith(root.getPath() + File.separator)) {
+                throw new SearchEngineException(Reason.INVALID_SCOPE, "'" + relative + "' is outside of the published folder.");
+            }
+            return file;
+        } catch (final IOException e) {
+            throw new SearchEngineException(Reason.INVALID_SCOPE, "Cannot resolve '" + relative + "'.", e);
+        }
+    }
+
+    private static URI absoluteUri(final UriInfo uriInfo, final String relative) throws SearchEngineException {
+        try {
+            return uriInfo.getBaseUri().resolve(new URI(null, null, FileServerApplication.RESOURCE_NAME + "/" + relative, null));
+        } catch (final URISyntaxException e) {
+            throw new SearchEngineException(Reason.INVALID_SCOPE, "Cannot build the URI of the scope.", e);
+        }
+    }
+}

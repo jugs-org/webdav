@@ -25,6 +25,8 @@ import org.slf4j.LoggerFactory;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.ResponseBuilder;
 import jakarta.ws.rs.core.UriInfo;
+import jakarta.ws.rs.core.HttpHeaders;
+import jakarta.ws.rs.ext.Providers;
 import java.io.*;
 
 
@@ -95,5 +97,22 @@ public class UnknownResource extends AbstractResource {
 		 */
 		builder.header("Allow","OPTIONS,MKCOL,PUT");
 		return builder.build();
+	}
+
+	/**
+	 * SEARCH is not possible on a resource which does not exist yet.
+	 *
+	 * @param uriInfo       request URI
+	 * @param entityStream  request body, ignored
+	 * @param contentLength length of the request body, ignored
+	 * @param providers     providers of the JAX-RS runtime, ignored
+	 * @param httpHeaders   request headers, ignored
+	 * @return a response with status <code>404</code> (Not Found)
+	 */
+	@Override
+	public jakarta.ws.rs.core.Response search(final UriInfo uriInfo, final InputStream entityStream, final long contentLength,
+			final Providers providers, final HttpHeaders httpHeaders) {
+		logRequest("SEARCH", uriInfo);
+		return logResponse("SEARCH", uriInfo, Response.status(404).build());
 	}
 }

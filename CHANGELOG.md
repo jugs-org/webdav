@@ -23,7 +23,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   * documentation in `webdav-jaxrs/src/site/asciidoc/search.adoc`
 
   `SEARCH` is optional in WebDAV: the library provides the protocol layer only, the search engine
-  has to be implemented by the application. `fileserver` does not ship a search engine yet.
+  has to be implemented by the application.
+
+* The `fileserver` sample now ships a search engine for `DAV:basicsearch`
+  (`org.jugs.webdav.fileserver.search`) and answers `SEARCH` requests, including `orderby`,
+  `DAV:limit`/`DAV:nresults` with the `507` truncation response, `409` (Conflict) for invalid
+  scopes and `422` (Unprocessable Entity) for unsupported operators. The file server registers
+  the `WebDAV` feature now instead of the deprecated `WebDavContextResolver`.
 
 
 ## [3.3.1] - 2026-02-17

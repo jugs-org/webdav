@@ -23,32 +23,8 @@ import org.jugs.webdav.jaxrs.xml.elements.AllProp;
 import org.jugs.webdav.jaxrs.xml.elements.Depth;
 import org.jugs.webdav.jaxrs.xml.elements.HRef;
 import org.jugs.webdav.jaxrs.xml.elements.Prop;
-import org.jugs.webdav.jaxrs.xml.properties.DisplayName;
-import org.jugs.webdav.jaxrs.xml.properties.GetContentLength;
-import org.jugs.webdav.jaxrs.xml.properties.GetContentType;
-import org.jugs.webdav.jaxrs.xml.properties.GetLastModified;
-import org.jugs.webdav.jaxrs.xml.properties.ResourceType;
-import org.jugs.webdav.jaxrs.xml.search.And;
-import org.jugs.webdav.jaxrs.xml.search.BasicSearch;
-import org.jugs.webdav.jaxrs.xml.search.Contains;
-import org.jugs.webdav.jaxrs.xml.search.Descending;
-import org.jugs.webdav.jaxrs.xml.search.Eq;
-import org.jugs.webdav.jaxrs.xml.search.From;
-import org.jugs.webdav.jaxrs.xml.search.Gt;
-import org.jugs.webdav.jaxrs.xml.search.IsCollection;
-import org.jugs.webdav.jaxrs.xml.search.IsDefined;
-import org.jugs.webdav.jaxrs.xml.search.Like;
-import org.jugs.webdav.jaxrs.xml.search.Limit;
-import org.jugs.webdav.jaxrs.xml.search.Literal;
-import org.jugs.webdav.jaxrs.xml.search.NResults;
-import org.jugs.webdav.jaxrs.xml.search.Not;
-import org.jugs.webdav.jaxrs.xml.search.Or;
-import org.jugs.webdav.jaxrs.xml.search.Order;
-import org.jugs.webdav.jaxrs.xml.search.OrderBy;
-import org.jugs.webdav.jaxrs.xml.search.Scope;
-import org.jugs.webdav.jaxrs.xml.search.Select;
-import org.jugs.webdav.jaxrs.xml.search.SearchOperator;
-import org.jugs.webdav.jaxrs.xml.search.Where;
+import org.jugs.webdav.jaxrs.xml.properties.*;
+import org.jugs.webdav.jaxrs.xml.search.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -56,16 +32,13 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.File;
 import java.io.IOException;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Unit test for the {@link BasicSearchEngine}.
@@ -124,6 +97,31 @@ class BasicSearchEngineTest {
 
         assertEquals(List.of("alpha.txt", "beta.log"), names(allFiles));
         assertEquals(List.of("alpha.txt", "beta.log", "sub"), names(allOrFolder));
+    }
+
+    @Test
+    void notOverUndefinedPropertyIsUnknownAndDoesNotMatch() throws SearchEngineException {
+        // Directories have no getcontentlength, so the comparison is UNKNOWN and not(UNKNOWN) remains UNKNOWN.
+        final ResultSet result = search(new Where(new Not(new Eq(CONTENT_LENGTH, new Literal("0")))));
+
+        assertEquals(List.of("alpha.txt", "beta.log"), names(result));
+    }
+
+    @Test
+    void unknownAndFalseIsFalseEvenWhenNegated() throws SearchEngineException {
+        // Files: UNKNOWN AND FALSE = FALSE, directories: UNKNOWN AND TRUE = UNKNOWN - only the negation of FALSE matches.
+        final ResultSet result = search(new Where(new Not(new And(new Eq(CONTENT_LENGTH, new Literal("0")), IsCollection.IS_COLLECTION))));
+
+        assertEquals(List.of("alpha.txt", "beta.log"), names(result));
+    }
+
+    @Test
+    void unknownOrFalseIsUnknownAndDoesNotMatch() throws SearchEngineException {
+        // Directories: UNKNOWN OR FALSE = UNKNOWN (no getcontentlength, display name does not match), files: FALSE OR FALSE = FALSE.
+        final ResultSet result = search(new Where(
+                new Not(new Or(new Eq(CONTENT_LENGTH, new Literal("0")), new Eq(DISPLAY_NAME, new Literal("no-such-file"))))));
+
+        assertEquals(List.of("alpha.txt", "beta.log"), names(result));
     }
 
     @Test
@@ -188,9 +186,9 @@ class BasicSearchEngineTest {
 
     @Test
     void scopeWalkHonoursDepth() {
-        final List<String> one = new SearchScope(this.folder, ROOT_URI, Depth.ONE).files().stream().map(File::getName).collect(Collectors.toList());
+        final List<String> one = new SearchScope(this.folder, ROOT_URI, Depth.ONE).files().stream().map(File::getName).toList();
         final List<String> infinity = new SearchScope(this.folder, ROOT_URI, Depth.INFINITY).files().stream().map(File::getName)
-                .collect(Collectors.toList());
+                .toList();
 
         assertEquals(4, one.size(), "scope, alpha.txt, beta.log and sub, but not sub/gamma.txt: " + one);
         assertTrue(infinity.contains("gamma.txt"), "gamma.txt should be found: " + infinity);
@@ -232,7 +230,7 @@ class BasicSearchEngineTest {
 
     private void writeFile(final String name, final String content) throws IOException {
         final File file = new File(this.folder, name);
-        Files.write(file.toPath(), content.getBytes(StandardCharsets.UTF_8));
+        Files.writeString(file.toPath(), content);
         assertTrue(file.isFile(), "test file should be created: " + file);
     }
 }

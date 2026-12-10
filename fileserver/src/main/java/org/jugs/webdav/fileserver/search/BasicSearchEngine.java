@@ -52,7 +52,9 @@ import java.util.regex.Pattern;
  * Default implementation of the {@link SearchEngine}. It evaluates the operators <code>and</code>, <code>or</code>, <code>not</code>,
  * <code>eq</code>, <code>lt</code>, <code>lte</code>, <code>gt</code>, <code>gte</code>, <code>like</code>, <code>is-defined</code> and
  * <code>is-collection</code> on the live properties of the local file system. Content search (<code>contains</code>) and language operators are
- * rejected, since they are either expensive or not applicable to a plain file system.
+ * rejected, since they are either expensive or not applicable to a plain file system. Operators are evaluated with the three-valued logic of RFC
+ * 5323, Appendix A: a comparison on a property which is not defined for a resource yields {@link Truth#UNKNOWN}, and only resources whose
+ * <code>DAV:where</code> clause is {@link Truth#TRUE} are returned.
  *
  * @author oboehm
  * @since 3.5
@@ -65,7 +67,7 @@ public final class BasicSearchEngine implements SearchEngine {
     public ResultSet search(final BasicSearch search, final SearchScope scope) throws SearchEngineException {
         final List<SearchResult> matches = new ArrayList<>();
         for (final File file : scope.files()) {
-            if (matches(file, search.getWhere())) {
+            if (matches(file, search.getWhere()).isTrue()) {
                 matches.add(new SearchResult(file, scope.uriOf(file)));
             }
         }
@@ -73,35 +75,25 @@ public final class BasicSearchEngine implements SearchEngine {
         return limit(matches, search.getLimit());
     }
 
-    private static boolean matches(final File file, final Where where) throws SearchEngineException {
-        return where == null || matches(file, where.getOperator());
+    private static Truth matches(final File file, final Where where) throws SearchEngineException {
+        return where == null ? Truth.TRUE : matches(file, where.getOperator());
     }
 
-    private static boolean matches(final File file, final SearchOperator operator) throws SearchEngineException {
+    private static Truth matches(final File file, final SearchOperator operator) throws SearchEngineException {
         if (operator instanceof And) {
-            for (final SearchOperator operand : ((And) operator).getOperators()) {
-                if (!matches(file, operand)) {
-                    return false;
-                }
-            }
-            return true;
+            return allMatch(file, ((And) operator).getOperators());
         }
         if (operator instanceof Or) {
-            for (final SearchOperator operand : ((Or) operator).getOperators()) {
-                if (matches(file, operand)) {
-                    return true;
-                }
-            }
-            return false;
+            return anyMatch(file, ((Or) operator).getOperators());
         }
         if (operator instanceof Not) {
-            return !matches(file, ((Not) operator).getOperator());
+            return matches(file, ((Not) operator).getOperator()).not();
         }
         if (operator instanceof IsCollection) {
-            return file.isDirectory();
+            return Truth.of(file.isDirectory());
         }
         if (operator instanceof IsDefined) {
-            return PropertyAccessor.read(((IsDefined) operator).getProp(), file).isPresent();
+            return Truth.of(PropertyAccessor.read(((IsDefined) operator).getProp(), file).isPresent());
         }
         if (operator instanceof ComparisonOperator) {
             return matches(file, (ComparisonOperator) operator);
@@ -121,39 +113,55 @@ public final class BasicSearchEngine implements SearchEngine {
         throw unsupported(operator.getClass().getSimpleName());
     }
 
-    private static boolean matches(final File file, final ComparisonOperator operator) throws SearchEngineException {
+    private static Truth allMatch(final File file, final List<SearchOperator> operands) throws SearchEngineException {
+        Truth result = Truth.TRUE;
+        for (final SearchOperator operand : operands) {
+            result = result.and(matches(file, operand));
+        }
+        return result;
+    }
+
+    private static Truth anyMatch(final File file, final List<SearchOperator> operands) throws SearchEngineException {
+        Truth result = Truth.FALSE;
+        for (final SearchOperator operand : operands) {
+            result = result.or(matches(file, operand));
+        }
+        return result;
+    }
+
+    private static Truth matches(final File file, final ComparisonOperator operator) throws SearchEngineException {
         final Optional<PropertyValue> property = PropertyAccessor.read(operator.getProp(), file);
         if (property.isEmpty()) {
-            return false;
+            return Truth.UNKNOWN;
         }
         final PropertyValue actual = property.get();
         final PropertyValue expected = literal(operator, actual.getType());
         final int result = actual.compareTo(expected, isCaseless(operator.getCaseless()));
         if (operator instanceof Eq) {
-            return result == 0;
+            return Truth.of(result == 0);
         }
         if (operator instanceof Lt) {
-            return result < 0;
+            return Truth.of(result < 0);
         }
         if (operator instanceof Lte) {
-            return result <= 0;
+            return Truth.of(result <= 0);
         }
         if (operator instanceof Gt) {
-            return result > 0;
+            return Truth.of(result > 0);
         }
         if (operator instanceof Gte) {
-            return result >= 0;
+            return Truth.of(result >= 0);
         }
         throw unsupported(operator.getClass().getSimpleName());
     }
 
-    private static boolean matches(final File file, final Like like) {
+    private static Truth matches(final File file, final Like like) {
         final Optional<PropertyValue> property = PropertyAccessor.read(like.getProp(), file);
         if (property.isEmpty()) {
-            return false;
+            return Truth.UNKNOWN;
         }
         final int flags = isCaseless(like.getCaseless()) ? Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE : 0;
-        return Pattern.compile(likePattern(like.getLiteral().getValue()), flags).matcher(property.get().getText()).matches();
+        return Truth.of(Pattern.compile(likePattern(like.getLiteral().getValue()), flags).matcher(property.get().getText()).matches());
     }
 
     private static PropertyValue literal(final ComparisonOperator operator, final PropertyValue.Type type) throws SearchEngineException {

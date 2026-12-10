@@ -31,7 +31,7 @@ enum Truth {
     TRUE, FALSE, UNKNOWN;
 
     /**
-     * @return <code>true</code> only for {@link #TRUE}
+     * @return <code>true</code> if and only if this value is {@link #TRUE}, i.e. the resource belongs to the search result
      */
     boolean isTrue() {
         return this == TRUE;
@@ -74,7 +74,7 @@ enum Truth {
 
     /**
      * @param value a two-valued result, e.g. of a comparison on a defined property
-     * @return {@link #TRUE} for <code>true</code>, {@link #FALSE} otherwise
+     * @return {@link #TRUE} for <code>true</code>, {@link #FALSE} for <code>false</code>
      */
     static Truth of(final boolean value) {
         return value ? TRUE : FALSE;

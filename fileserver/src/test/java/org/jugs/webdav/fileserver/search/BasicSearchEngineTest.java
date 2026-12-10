@@ -141,6 +141,18 @@ class BasicSearchEngineTest {
     }
 
     @Test
+    void likeResolvesEscapedWildcards() throws SearchEngineException, IOException {
+        writeFile("100%_done.txt", "escaped");
+        writeFile("100X_done.txt", "wildcard");
+
+        final ResultSet escaped = search(new Where(new Like(DISPLAY_NAME, new Literal("100\\%\\_done.txt"))));
+        final ResultSet unescaped = search(new Where(new Like(DISPLAY_NAME, new Literal("100%_done.txt"))));
+
+        assertEquals(List.of("100%_done.txt"), fileNames(escaped), "escaped % and _ must match literally");
+        assertEquals(List.of("100%_done.txt", "100X_done.txt"), fileNames(unescaped), "unescaped % and _ are wildcards");
+    }
+
+    @Test
     void orderByAndLimitAreApplied() throws SearchEngineException {
         final BasicSearch orderBy = new BasicSearch(SELECT_ALLPROP, from(),
                 new Where(new IsDefined(CONTENT_LENGTH)), new OrderBy(new Order(DISPLAY_NAME, Descending.DESCENDING)), new Limit(new NResults(1)));
@@ -167,6 +179,19 @@ class BasicSearchEngineTest {
         final SearchEngineException exception = assertThrows(SearchEngineException.class, () -> this.engine.search(contains, this.scope));
 
         assertEquals(Reason.UNSUPPORTED_OPERATOR, exception.getReason());
+    }
+
+    @Test
+    void unsupportedOperatorsAreRejectedEvenInDecidedBranches() {
+        // and/or evaluate every operand, so an unsupported operator must not be hidden by an operand which already decides the result.
+        final SearchOperator unsupported = new Contains("hello");
+        final BasicSearch andDecidedFalse = query(new Where(new And(new Eq(DISPLAY_NAME, new Literal("no-such-file")), unsupported)));
+        final BasicSearch orDecidedTrue = query(new Where(new Or(new Eq(DISPLAY_NAME, new Literal("alpha.txt")), unsupported)));
+
+        assertEquals(Reason.UNSUPPORTED_OPERATOR,
+                assertThrows(SearchEngineException.class, () -> this.engine.search(andDecidedFalse, this.scope)).getReason());
+        assertEquals(Reason.UNSUPPORTED_OPERATOR,
+                assertThrows(SearchEngineException.class, () -> this.engine.search(orDecidedTrue, this.scope)).getReason());
     }
 
     @Test
@@ -225,6 +250,12 @@ class BasicSearchEngineTest {
     private static List<String> names(final ResultSet result) {
         return result.getResults().stream()
                 .map(searchResult -> searchResult.getUri().toString().substring(ROOT_URI.toString().length()))
+                .collect(Collectors.toList());
+    }
+
+    private static List<String> fileNames(final ResultSet result) {
+        return result.getResults().stream()
+                .map(searchResult -> searchResult.getFile().getName())
                 .collect(Collectors.toList());
     }
 

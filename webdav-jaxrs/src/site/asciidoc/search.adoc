@@ -75,7 +75,7 @@ The request model mirrors the grammar of RFC 5323 chapter 5. All classes live in
 |`IsCollection` |`is-collection` |Marker element (singleton).
 |`IsDefined`, `LanguageDefined` |`is-defined`, `language-defined` |Property tests.
 |`LanguageMatches` |`language-matches` |Property test with a language tag.
-|`Like` |`like` |Wildcard match, optionally `caseless`.
+|`Like` |`like` |Wildcard match with `%` (any sequence) and `_` (one character); `\%`, `\_` and `\\` are literals, optionally `caseless`.
 |`Contains` |`contains` |Full text search on the content.
 |`Literal`, `TypedLiteral` |`literal`, `typed-literal` |Values; `TypedLiteral` carries an `xsi:type` attribute.
 |`OrderBy`, `Order` |`orderby`, `order` |Sorting by `prop` or `score`, with `ascending` or `descending`.
@@ -248,7 +248,8 @@ bytes, ordered by their display name:
 
 The file server's engine supports `and`, `or`, `not`, `eq`, `lt`, `lte`, `gt`, `gte`, `like`,
 `is-defined` and `is-collection` on `DAV:creationdate`, `DAV:getlastmodified`,
-`DAV:getcontentlength`, `DAV:getcontenttype`, `DAV:displayname` and `DAV:resourcetype`. A
+`DAV:getcontentlength`, `DAV:getcontenttype`, `DAV:displayname` and `DAV:resourcetype`. `like`
+understands the wildcards `%` and `_` as well as the escape sequences `\%`, `\_` and `\\`. A
 `DAV:contains` or `language-*` operator is answered with `422` (Unprocessable Entity), an unknown
 or non-collection scope with `409` (Conflict) and `DAV:search-scope-valid`. Only a single scope is
 supported. `DAV:depth` restricts the recursion to `0`, `1` or `infinity`; `infinity` is capped at

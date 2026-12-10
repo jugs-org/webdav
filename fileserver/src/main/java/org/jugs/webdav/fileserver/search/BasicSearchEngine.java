@@ -61,8 +61,6 @@ import java.util.regex.Pattern;
  */
 public final class BasicSearchEngine implements SearchEngine {
 
-    private static final String REGEX_META_CHARACTERS = "\\.[]{}()<>*+-=!?^$|";
-
     @Override
     public ResultSet search(final BasicSearch search, final SearchScope scope) throws SearchEngineException {
         final List<SearchResult> matches = new ArrayList<>();
@@ -113,6 +111,10 @@ public final class BasicSearchEngine implements SearchEngine {
         throw unsupported(operator.getClass().getSimpleName());
     }
 
+    /**
+     * Evaluates all operands, even if the result is already decided. This is intentional: an unsupported operator must be reported as an error
+     * instead of being silently ignored because another operand already decided the result of the conjunction.
+     */
     private static Truth allMatch(final File file, final List<SearchOperator> operands) throws SearchEngineException {
         Truth result = Truth.TRUE;
         for (final SearchOperator operand : operands) {
@@ -121,6 +123,10 @@ public final class BasicSearchEngine implements SearchEngine {
         return result;
     }
 
+    /**
+     * Evaluates all operands, even if the result is already decided. This is intentional: an unsupported operator must be reported as an error
+     * instead of being silently ignored because another operand already decided the result of the disjunction.
+     */
     private static Truth anyMatch(final File file, final List<SearchOperator> operands) throws SearchEngineException {
         Truth result = Truth.FALSE;
         for (final SearchOperator operand : operands) {
@@ -161,7 +167,7 @@ public final class BasicSearchEngine implements SearchEngine {
             return Truth.UNKNOWN;
         }
         final int flags = isCaseless(like.getCaseless()) ? Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE : 0;
-        return Truth.of(Pattern.compile(likePattern(like.getLiteral().getValue()), flags).matcher(property.get().getText()).matches());
+        return Truth.of(Pattern.compile(LikePattern.toRegex(like.getLiteral().getValue()), flags).matcher(property.get().getText()).matches());
     }
 
     private static PropertyValue literal(final ComparisonOperator operator, final PropertyValue.Type type) throws SearchEngineException {
@@ -176,27 +182,6 @@ public final class BasicSearchEngine implements SearchEngine {
 
     private static boolean isCaseless(final String caseless) {
         return "yes".equalsIgnoreCase(caseless);
-    }
-
-    /**
-     * Converts a <code>DAV:like</code> pattern into a regular expression: <code>%</code> matches any sequence, <code>_</code> a single character.
-     */
-    private static String likePattern(final String literal) {
-        final StringBuilder regex = new StringBuilder();
-        for (int i = 0; i < literal.length(); i++) {
-            final char character = literal.charAt(i);
-            if (character == '%') {
-                regex.append(".*");
-            } else if (character == '_') {
-                regex.append('.');
-            } else {
-                if (REGEX_META_CHARACTERS.indexOf(character) >= 0) {
-                    regex.append('\\');
-                }
-                regex.append(character);
-            }
-        }
-        return regex.toString();
     }
 
     private static void sort(final List<SearchResult> results, final OrderBy orderBy) throws SearchEngineException {

@@ -109,7 +109,7 @@ class BasicSearchEngineTest {
 
     @Test
     void unknownAndFalseIsFalseEvenWhenNegated() throws SearchEngineException {
-        // Files: UNKNOWN AND FALSE = FALSE, directories: UNKNOWN AND TRUE = UNKNOWN - only the negation of FALSE matches.
+        // Files: FALSE AND FALSE = FALSE, directories: UNKNOWN AND TRUE = UNKNOWN - only the negation of FALSE matches.
         final ResultSet result = search(new Where(new Not(new And(new Eq(CONTENT_LENGTH, new Literal("0")), IsCollection.IS_COLLECTION))));
 
         assertEquals(List.of("alpha.txt", "beta.log"), names(result));

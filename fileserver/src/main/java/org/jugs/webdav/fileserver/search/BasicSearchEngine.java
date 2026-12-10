@@ -63,14 +63,14 @@ public final class BasicSearchEngine implements SearchEngine {
 
     @Override
     public ResultSet search(final BasicSearch search, final SearchScope scope) throws SearchEngineException {
-        final List<SearchResult> matches = new ArrayList<>();
+        final List<SearchResult> results = new ArrayList<>();
         for (final File file : scope.files()) {
             if (matches(file, search.getWhere()).isTrue()) {
-                matches.add(new SearchResult(file, scope.uriOf(file)));
+                results.add(new SearchResult(file, scope.uriOf(file)));
             }
         }
-        sort(matches, search.getOrderBy());
-        return limit(matches, search.getLimit());
+        sort(results, search.getOrderBy());
+        return limit(results, search.getLimit());
     }
 
     private static Truth matches(final File file, final Where where) throws SearchEngineException {
@@ -194,24 +194,28 @@ public final class BasicSearchEngine implements SearchEngine {
         if (orderBy == null) {
             return;
         }
-        if (orderBy.getOrders().isEmpty()) {
+        final List<Order> orders = orderBy.getOrders();
+        if (orders.isEmpty()) {
             throw malformed("A DAV:orderby element requires at least one DAV:order element.");
         }
-        Comparator<SearchResult> comparator = null;
-        for (final Order order : orderBy.getOrders()) {
-            if (order.getScore() != null) {
-                throw unsupported("DAV:score");
-            }
-            final Object property = PropertyAccessor.singleProperty(order.getProp());
-            if (property == null) {
-                throw new SearchEngineException(Reason.UNSUPPORTED_OPERATOR, "The DAV:order contains no property.");
-            }
-            final boolean caseless = isCaseless(order.getCaseless());
-            final int direction = order.getDescending() != null ? -1 : 1;
-            final Comparator<SearchResult> byProperty = (left, right) -> compare(left.getFile(), right.getFile(), property, caseless, direction);
-            comparator = comparator == null ? byProperty : comparator.thenComparing(byProperty);
+        Comparator<SearchResult> comparator = compareBy(orders.get(0));
+        for (final Order order : orders.subList(1, orders.size())) {
+            comparator = comparator.thenComparing(compareBy(order));
         }
         results.sort(comparator);
+    }
+
+    private static Comparator<SearchResult> compareBy(final Order order) throws SearchEngineException {
+        if (order.getScore() != null) {
+            throw unsupported("DAV:score");
+        }
+        final Object property = PropertyAccessor.singleProperty(order.getProp());
+        if (property == null) {
+            throw new SearchEngineException(Reason.UNSUPPORTED_OPERATOR, "The DAV:order contains no property.");
+        }
+        final boolean caseless = isCaseless(order.getCaseless());
+        final int direction = order.getDescending() != null ? -1 : 1;
+        return (left, right) -> compare(left.getFile(), right.getFile(), property, caseless, direction);
     }
 
     private static int compare(final File left, final File right, final Object property, final boolean caseless, final int direction) {
@@ -223,18 +227,18 @@ public final class BasicSearchEngine implements SearchEngine {
         return direction * leftValue.compareTo(rightValue, caseless);
     }
 
-    private static ResultSet limit(final List<SearchResult> matches, final Limit limit) throws SearchEngineException {
+    private static ResultSet limit(final List<SearchResult> results, final Limit limit) throws SearchEngineException {
         if (limit == null) {
-            return new ResultSet(matches, false);
+            return new ResultSet(results, false);
         }
         if (limit.getNResults() == null) {
             throw malformed("A DAV:limit element requires a DAV:nresults element.");
         }
         final int max = limit.getNResults().getNResults();
-        if (matches.size() > max) {
-            return new ResultSet(new ArrayList<>(matches.subList(0, max)), true);
+        if (results.size() > max) {
+            return new ResultSet(new ArrayList<>(results.subList(0, max)), true);
         }
-        return new ResultSet(matches, false);
+        return new ResultSet(results, false);
     }
 
     private static SearchEngineException malformed(final String message) {

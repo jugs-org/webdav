@@ -40,7 +40,10 @@ public final class SearchEngineException extends Exception {
         UNSUPPORTED_OPERATOR,
         /** A literal cannot be interpreted as the type of the compared property - maps to <code>422</code>. */
         MALFORMED_LITERAL,
-        /** The request is well-formed XML but violates the <code>DAV:basicsearch</code> grammar, e.g. an empty <code>DAV:orderby</code> - maps to <code>422</code>. */
+        /**
+         * The request is well-formed XML but violates the <code>DAV:basicsearch</code> grammar, e.g. an empty
+         * <code>DAV:orderby</code> or a <code>DAV:limit</code> without <code>DAV:nresults</code> - maps to <code>422</code>.
+         */
         MALFORMED_REQUEST,
         /** The requested scope does not exist or is not a collection - maps to <code>409</code>. */
         INVALID_SCOPE,

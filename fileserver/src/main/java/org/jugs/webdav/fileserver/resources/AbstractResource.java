@@ -209,6 +209,7 @@ public abstract class AbstractResource implements WebDavResource {
             }
             case MULTIPLE_SCOPES -> error(UNPROCESSABLE_ENTITY.getStatusCode(),
                     SearchMultipleScopeSupported.SEARCH_MULTIPLE_SCOPE_SUPPORTED);
+            case MALFORMED_REQUEST -> error(UNPROCESSABLE_ENTITY.getStatusCode());
             default -> error(UNPROCESSABLE_ENTITY.getStatusCode(), SearchGrammarSupported.SEARCH_GRAMMAR_SUPPORTED);
         };
 	}

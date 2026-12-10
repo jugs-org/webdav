@@ -116,6 +116,9 @@ public final class BasicSearchEngine implements SearchEngine {
      * instead of being silently ignored because another operand already decided the result of the conjunction.
      */
     private static Truth allMatch(final File file, final List<SearchOperator> operands) throws SearchEngineException {
+        if (operands.isEmpty()) {
+            throw malformed("A DAV:and element requires at least one operator.");
+        }
         Truth result = Truth.TRUE;
         for (final SearchOperator operand : operands) {
             result = result.and(matches(file, operand));
@@ -128,6 +131,9 @@ public final class BasicSearchEngine implements SearchEngine {
      * instead of being silently ignored because another operand already decided the result of the disjunction.
      */
     private static Truth anyMatch(final File file, final List<SearchOperator> operands) throws SearchEngineException {
+        if (operands.isEmpty()) {
+            throw malformed("A DAV:or element requires at least one operator.");
+        }
         Truth result = Truth.FALSE;
         for (final SearchOperator operand : operands) {
             result = result.or(matches(file, operand));
@@ -188,6 +194,9 @@ public final class BasicSearchEngine implements SearchEngine {
         if (orderBy == null) {
             return;
         }
+        if (orderBy.getOrders().isEmpty()) {
+            throw malformed("A DAV:orderby element requires at least one DAV:order element.");
+        }
         Comparator<SearchResult> comparator = null;
         for (final Order order : orderBy.getOrders()) {
             if (order.getScore() != null) {
@@ -214,9 +223,12 @@ public final class BasicSearchEngine implements SearchEngine {
         return direction * leftValue.compareTo(rightValue, caseless);
     }
 
-    private static ResultSet limit(final List<SearchResult> matches, final Limit limit) {
+    private static ResultSet limit(final List<SearchResult> matches, final Limit limit) throws SearchEngineException {
         if (limit == null) {
             return new ResultSet(matches, false);
+        }
+        if (limit.getNResults() == null) {
+            throw malformed("A DAV:limit element requires a DAV:nresults element.");
         }
         final int max = limit.getNResults().getNResults();
         if (matches.size() > max) {
@@ -225,7 +237,12 @@ public final class BasicSearchEngine implements SearchEngine {
         return new ResultSet(matches, false);
     }
 
+    private static SearchEngineException malformed(final String message) {
+        return new SearchEngineException(Reason.MALFORMED_REQUEST, message);
+    }
+
     private static SearchEngineException unsupported(final String element) {
         return new SearchEngineException(Reason.UNSUPPORTED_OPERATOR, "'" + element + "' is not supported by the file server's search engine.");
     }
+
 }

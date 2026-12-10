@@ -251,7 +251,9 @@ The file server's engine supports `and`, `or`, `not`, `eq`, `lt`, `lte`, `gt`, `
 `DAV:getcontentlength`, `DAV:getcontenttype`, `DAV:displayname` and `DAV:resourcetype`. `like`
 understands the wildcards `%` and `_` as well as the escape sequences `\%`, `\_` and `\\`. A
 `DAV:contains` or `language-*` operator is answered with `422` (Unprocessable Entity), an unknown
-or non-collection scope with `409` (Conflict) and `DAV:search-scope-valid`. Only a single scope is
+or non-collection scope with `409` (Conflict) and `DAV:search-scope-valid`. Malformed queries, such
+as an empty `orderby`, a `limit` without `nresults` or an empty `and`/`or`, are rejected with `422`
+as well. Only a single scope is
 supported. `DAV:depth` restricts the recursion to `0`, `1` or `infinity`; `infinity` is capped at
 64 levels and 100000 resources.
 

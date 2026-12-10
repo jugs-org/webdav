@@ -167,6 +167,30 @@ public class FileServerSearchTest {
     }
 
     @Test
+    void searchWithEmptyOrderByIsRejected() throws IOException {
+        HttpResponse response = search(SCOPE, "1", null, "", null);
+        assertEquals(422, response.getStatusLine().getStatusCode(), body(response));
+    }
+
+    @Test
+    void searchWithLimitWithoutNResultsIsRejected() throws IOException {
+        HttpResponse response = executeSearch(TEST_URI, SCOPE, "1", null, null, "<dav:limit/>");
+        assertEquals(422, response.getStatusLine().getStatusCode(), body(response));
+    }
+
+    @Test
+    void searchWithEmptyAndIsRejected() throws IOException {
+        HttpResponse response = search(SCOPE, "1", "<dav:and/>", null, null);
+        assertEquals(422, response.getStatusLine().getStatusCode(), body(response));
+    }
+
+    @Test
+    void searchWithEmptyOrIsRejected() throws IOException {
+        HttpResponse response = search(SCOPE, "1", "<dav:or/>", null, null);
+        assertEquals(422, response.getStatusLine().getStatusCode(), body(response));
+    }
+
+    @Test
     void searchOnMissingResourceIsRejected() throws IOException {
         HttpResponse response = search(URI.create(TEST_URI + "/nirwana"), SCOPE, "1", null, null, null);
         assertEquals(404, response.getStatusLine().getStatusCode());
@@ -189,12 +213,17 @@ public class FileServerSearchTest {
     }
 
     private static HttpResponse search(URI target, String scope, String depth, String where, String orderBy, String limit) throws IOException {
+        final String limitElement = limit == null ? "" : "<dav:limit><dav:nresults>" + limit + "</dav:nresults></dav:limit>";
+        return executeSearch(target, scope, depth, where, orderBy, limitElement);
+    }
+
+    private static HttpResponse executeSearch(URI target, String scope, String depth, String where, String orderBy, String limitElement) throws IOException {
         String request = "<dav:searchrequest xmlns:dav=\"DAV:\"><dav:basicsearch>"
                 + SELECT
                 + "<dav:from><dav:scope><dav:href>" + scope + "</dav:href><dav:depth>" + depth + "</dav:depth></dav:scope></dav:from>"
                 + (where == null ? "" : "<dav:where>" + where + "</dav:where>")
                 + (orderBy == null ? "" : "<dav:orderby>" + orderBy + "</dav:orderby>")
-                + (limit == null ? "" : "<dav:limit><dav:nresults>" + limit + "</dav:nresults></dav:limit>")
+                + limitElement
                 + "</dav:basicsearch></dav:searchrequest>";
         HttpSearch method = new HttpSearch(target);
         method.setHeader("Content-Type", "application/xml");

@@ -219,12 +219,23 @@ public final class BasicSearchEngine implements SearchEngine {
     }
 
     private static int compare(final File left, final File right, final Object property, final boolean caseless, final int direction) {
-        final PropertyValue leftValue = PropertyAccessor.read(property, left).orElse(null);
-        final PropertyValue rightValue = PropertyAccessor.read(property, right).orElse(null);
-        if (leftValue == null || rightValue == null) {
-            return leftValue == null ? (rightValue == null ? 0 : 1) : -1;
+        final Optional<PropertyValue> leftValue = PropertyAccessor.read(property, left);
+        final Optional<PropertyValue> rightValue = PropertyAccessor.read(property, right);
+        if (leftValue.isEmpty() || rightValue.isEmpty()) {
+            return direction * compareNulls(leftValue, rightValue);
         }
-        return direction * leftValue.compareTo(rightValue, caseless);
+        return direction * leftValue.get().compareTo(rightValue.get(), caseless);
+    }
+
+    /**
+     * Compares two possibly undefined property values as required by RFC 5323, Section 5.6: null values collate before any actual value. The caller
+     * applies the sort direction, so a descending order puts null values last.
+     */
+    private static int compareNulls(final Optional<PropertyValue> left, final Optional<PropertyValue> right) {
+        if (left.isEmpty() && right.isEmpty()) {
+            return 0;
+        }
+        return left.isEmpty() ? -1 : 1;
     }
 
     private static ResultSet limit(final List<SearchResult> results, final Limit limit) throws SearchEngineException {

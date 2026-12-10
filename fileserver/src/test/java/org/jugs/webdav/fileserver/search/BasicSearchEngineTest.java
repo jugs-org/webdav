@@ -164,6 +164,24 @@ class BasicSearchEngineTest {
     }
 
     @Test
+    void nullValuesCollateBeforeAnyValueWhenAscending() throws SearchEngineException {
+        // Directories have no getcontentlength: RFC 5323, Section 5.6 requires them to collate before actual values.
+        final BasicSearch query = new BasicSearch(SELECT_ALLPROP, from(), null,
+                new OrderBy(new Order(CONTENT_LENGTH, Ascending.ASCENDING)), null);
+
+        assertEquals(List.of("", "sub", "alpha.txt", "beta.log"), names(this.engine.search(query, this.scope)));
+    }
+
+    @Test
+    void nullValuesCollateAfterAnyValueWhenDescending() throws SearchEngineException {
+        // The sort direction applies to the null comparison as well, so a descending order puts missing values last.
+        final BasicSearch query = new BasicSearch(SELECT_ALLPROP, from(), null,
+                new OrderBy(new Order(CONTENT_LENGTH, Descending.DESCENDING)), null);
+
+        assertEquals(List.of("beta.log", "alpha.txt", "", "sub"), names(this.engine.search(query, this.scope)));
+    }
+
+    @Test
     void datesAreComparedChronologically() throws SearchEngineException {
         final Prop lastModified = new Prop(GetLastModified.GETLASTMODIFIED);
         final String yesterday = Instant.now().minus(1, ChronoUnit.DAYS).toString();

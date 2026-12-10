@@ -253,7 +253,8 @@ understands the wildcards `%` and `_` as well as the escape sequences `\%`, `\_`
 `DAV:contains` or `language-*` operator is answered with `422` (Unprocessable Entity), an unknown
 or non-collection scope with `409` (Conflict) and `DAV:search-scope-valid`. Malformed queries, such
 as an empty `orderby`, a `limit` without `nresults` or an empty `and`/`or`, are rejected with `422`
-as well. Only a single scope is
+as well. Resources without the ordered property collate before actual values when sorting ascending
+and after them when sorting descending (RFC 5323, Section 5.6). Only a single scope is
 supported. `DAV:depth` restricts the recursion to `0`, `1` or `infinity`; `infinity` is capped at
 64 levels and 100000 resources.
 

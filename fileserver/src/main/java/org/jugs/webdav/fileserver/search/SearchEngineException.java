@@ -19,6 +19,7 @@
 package org.jugs.webdav.fileserver.search;
 
 import java.io.Serial;
+import java.util.Optional;
 
 /**
  * Signals that a SEARCH request cannot be processed by the {@link SearchEngine}. The {@link Reason} tells the resource how to map the failure onto a
@@ -52,18 +53,53 @@ public final class SearchEngineException extends Exception {
     }
 
     private final Reason reason;
+    private final String scopeHref;
 
     public SearchEngineException(final Reason reason, final String message) {
-        super(message);
-        this.reason = reason;
+        this(reason, message, null, null);
     }
 
     public SearchEngineException(final Reason reason, final String message, final Throwable cause) {
+        this(reason, message, null, cause);
+    }
+
+    private SearchEngineException(final Reason reason, final String message, final String scopeHref, final Throwable cause) {
         super(message, cause);
         this.reason = reason;
+        this.scopeHref = scopeHref;
+    }
+
+    /**
+     * Creates an exception for a scope which cannot be used, so that the response can point the client to the offending scope.
+     *
+     * @param href    the scope href as sent by the client
+     * @param message the reason why the scope is invalid
+     * @return the exception, with {@link Reason#INVALID_SCOPE}
+     */
+    public static SearchEngineException invalidScope(final String href, final String message) {
+        return new SearchEngineException(Reason.INVALID_SCOPE, message, href, null);
+    }
+
+    /**
+     * Creates an exception for a scope which cannot be used, so that the response can point the client to the offending scope.
+     *
+     * @param href    the scope href as sent by the client
+     * @param message the reason why the scope is invalid
+     * @param cause   the cause of the failure
+     * @return the exception, with {@link Reason#INVALID_SCOPE}
+     */
+    public static SearchEngineException invalidScope(final String href, final String message, final Throwable cause) {
+        return new SearchEngineException(Reason.INVALID_SCOPE, message, href, cause);
     }
 
     public Reason getReason() {
         return this.reason;
+    }
+
+    /**
+     * @return the href of the scope which caused an {@link Reason#INVALID_SCOPE} error, if the resolver knew it
+     */
+    public Optional<String> getInvalidScopeHref() {
+        return Optional.ofNullable(this.scopeHref);
     }
 }

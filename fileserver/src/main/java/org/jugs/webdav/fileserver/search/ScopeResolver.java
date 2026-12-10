@@ -62,31 +62,35 @@ public final class ScopeResolver {
             throw new SearchEngineException(Reason.MULTIPLE_SCOPES, "Exactly one scope is supported, but " + scopes.size() + " were requested.");
         }
         final Scope scope = scopes.get(0);
+        final String href = hrefOf(scope);
         if (scope.getIncludeVersions() != null) {
             throw new SearchEngineException(Reason.UNSUPPORTED_OPERATOR, "DAV:include-versions is not supported.");
         }
         final Depth depth = scope.getDepth();
         if (depth == null) {
-            throw new SearchEngineException(Reason.INVALID_SCOPE, "The scope contains no DAV:depth.");
+            throw SearchEngineException.invalidScope(href, "The scope contains no DAV:depth.");
         }
-        final String relative = relativePath(scope);
-        final File root = resolveFile(serverRoot, relative);
+        final String relative = relativePath(href);
+        final File root = resolveFile(serverRoot, relative, href);
         if (!root.exists() || !root.isDirectory()) {
-            throw new SearchEngineException(Reason.INVALID_SCOPE, "'" + relative + "' is not an existing collection.");
+            throw SearchEngineException.invalidScope(href, "'" + relative + "' is not an existing collection.");
         }
-        return new SearchScope(root, absoluteUri(uriInfo, relative), depth);
+        return new SearchScope(root, absoluteUri(uriInfo, relative, href), depth);
     }
 
-    private static String relativePath(final Scope scope) throws SearchEngineException {
-        final String value = scope.getHRef().getValue();
+    private static String hrefOf(final Scope scope) {
+        return scope.getHRef() == null ? "" : scope.getHRef().getValue();
+    }
+
+    private static String relativePath(final String href) throws SearchEngineException {
         final String path;
         try {
-            path = new URI(value).getPath();
+            path = new URI(href).getPath();
         } catch (final URISyntaxException e) {
-            throw new SearchEngineException(Reason.INVALID_SCOPE, "'" + value + "' is not a valid URI.", e);
+            throw SearchEngineException.invalidScope(href, "'" + href + "' is not a valid URI.", e);
         }
-        if (path == null) {
-            throw new SearchEngineException(Reason.INVALID_SCOPE, "'" + value + "' contains no path.");
+        if (path == null || path.isEmpty()) {
+            throw SearchEngineException.invalidScope(href, "'" + href + "' contains no path.");
         }
         // URI.getPath() returns the already decoded path, so it must not be decoded a second time
         if (!path.startsWith("/")) {
@@ -96,29 +100,29 @@ public final class ScopeResolver {
             return "";
         }
         if (!path.startsWith(CONTEXT_PATH + "/")) {
-            throw new SearchEngineException(Reason.INVALID_SCOPE, "'" + value + "' is outside of " + CONTEXT_PATH + ".");
+            throw SearchEngineException.invalidScope(href, "'" + href + "' is outside of " + CONTEXT_PATH + ".");
         }
         return path.substring(CONTEXT_PATH.length() + 1);
     }
 
-    private static File resolveFile(final File serverRoot, final String relative) throws SearchEngineException {
+    private static File resolveFile(final File serverRoot, final String relative, final String href) throws SearchEngineException {
         try {
             final File root = serverRoot.getCanonicalFile();
             final File file = new File(serverRoot, relative).getCanonicalFile();
             if (!file.equals(root) && !file.getPath().startsWith(root.getPath() + File.separator)) {
-                throw new SearchEngineException(Reason.INVALID_SCOPE, "'" + relative + "' is outside of the published folder.");
+                throw SearchEngineException.invalidScope(href, "'" + relative + "' is outside of the published folder.");
             }
             return file;
         } catch (final IOException e) {
-            throw new SearchEngineException(Reason.INVALID_SCOPE, "Cannot resolve '" + relative + "'.", e);
+            throw SearchEngineException.invalidScope(href, "Cannot resolve '" + relative + "'.", e);
         }
     }
 
-    private static URI absoluteUri(final UriInfo uriInfo, final String relative) throws SearchEngineException {
+    private static URI absoluteUri(final UriInfo uriInfo, final String relative, final String href) throws SearchEngineException {
         try {
             return uriInfo.getBaseUri().resolve(new URI(null, null, FileServerApplication.RESOURCE_NAME + "/" + relative, null));
         } catch (final URISyntaxException e) {
-            throw new SearchEngineException(Reason.INVALID_SCOPE, "Cannot build the URI of the scope.", e);
+            throw SearchEngineException.invalidScope(href, "Cannot build the URI of the scope.", e);
         }
     }
 }

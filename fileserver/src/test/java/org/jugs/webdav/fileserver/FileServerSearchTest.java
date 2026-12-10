@@ -155,9 +155,13 @@ public class FileServerSearchTest {
 
     @Test
     void searchWithInvalidScopeIsRejected() throws IOException {
-        HttpResponse response = search(SCOPE + "/nirwana", "1", null, null, null);
+        final String invalidScope = SCOPE + "/nirwana";
+        HttpResponse response = search(invalidScope, "1", null, null, null);
         assertEquals(409, response.getStatusLine().getStatusCode());
-        assertTrue(body(response).contains("search-scope-valid"), body(response));
+        String xml = body(response);
+        assertTrue(xml.contains("search-scope-valid"), xml);
+        assertTrue(xml.contains(invalidScope), "the condition should point to the invalid scope, but was: " + xml);
+        assertTrue(xml.contains("404"), "the condition should report the status of the invalid scope, but was: " + xml);
     }
 
     @Test

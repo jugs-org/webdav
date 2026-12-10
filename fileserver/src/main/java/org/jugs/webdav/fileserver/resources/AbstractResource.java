@@ -202,10 +202,11 @@ public abstract class AbstractResource implements WebDavResource {
 	private ResponseBuilder error(final UriInfo uriInfo, final SearchEngineException e) {
         return switch (e.getReason()) {
             case INVALID_SCOPE -> {
-                final Status conflict = new Status(Response.Status.CONFLICT);
+                final Status notFound = new Status(Response.Status.NOT_FOUND);
                 yield error(CONFLICT.getStatusCode(),
                         new SearchScopeValid(new org.jugs.webdav.jaxrs.xml.elements.Response(
-                                conflict, null, null, null, new HRef(uriInfo.getRequestUri()))));
+                                notFound, null, null, null,
+                                new HRef(e.getInvalidScopeHref().orElse(uriInfo.getRequestUri().toString())))));
             }
             case MULTIPLE_SCOPES -> error(UNPROCESSABLE_ENTITY.getStatusCode(),
                     SearchMultipleScopeSupported.SEARCH_MULTIPLE_SCOPE_SUPPORTED);

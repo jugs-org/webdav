@@ -268,6 +268,8 @@ class BasicSearchEngineTest {
     private static List<String> names(final ResultSet result) {
         return result.getResults().stream()
                 .map(searchResult -> searchResult.getUri().toString().substring(ROOT_URI.toString().length()))
+                // collection hrefs end with a slash; the tests only care about which resources matched
+                .map(relative -> relative.endsWith("/") ? relative.substring(0, relative.length() - 1) : relative)
                 .collect(Collectors.toList());
     }
 

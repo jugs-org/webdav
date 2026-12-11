@@ -123,6 +123,16 @@ public class FileServerSearchTest {
     }
 
     @Test
+    void searchReturnsCollectionHrefsWithTrailingSlash() throws IOException {
+        HttpResponse response = search(SCOPE, "1", "<dav:is-collection/>", null, null);
+        String xml = body(response);
+        assertEquals(207, response.getStatusLine().getStatusCode(), xml);
+        assertTrue(xml.contains("search-test/</dav:href>"), xml);
+        assertTrue(xml.contains("search-test/sub/</dav:href>"),
+                "collection hrefs should end with a slash but were: " + xml);
+    }
+
+    @Test
     void searchWithDepthZeroReturnsTheScopeItself() throws IOException {
         HttpResponse response = search(SCOPE, "0", "<dav:is-collection/>", null, null);
         assertEquals(207, response.getStatusLine().getStatusCode());

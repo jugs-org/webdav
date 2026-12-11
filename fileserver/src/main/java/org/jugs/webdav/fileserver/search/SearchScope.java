@@ -83,8 +83,10 @@ public final class SearchScope {
             return this.rootUri;
         }
         final String basePath = this.rootUri.getPath().endsWith("/") ? this.rootUri.getPath() : this.rootUri.getPath() + "/";
+        final String path = basePath + relative;
         try {
-            return new URI(this.rootUri.getScheme(), this.rootUri.getAuthority(), basePath + relative, null, null);
+            return new URI(this.rootUri.getScheme(), this.rootUri.getAuthority(),
+                    file.isDirectory() && !path.endsWith("/") ? path + "/" : path, null, null);
         } catch (final URISyntaxException e) {
             throw new IllegalStateException("Cannot build URI for '" + file + "'.", e);
         }

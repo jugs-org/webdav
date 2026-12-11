@@ -33,16 +33,19 @@ import org.jugs.webdav.fileserver.search.SearchEngineException;
 import org.jugs.webdav.fileserver.search.SearchResponseBuilder;
 import org.jugs.webdav.fileserver.search.SearchScope;
 import org.jugs.webdav.jaxrs.ResponseStatus;
+import org.jugs.webdav.jaxrs.xml.conditions.SearchGrammarDiscoverySupported;
 import org.jugs.webdav.jaxrs.xml.conditions.SearchGrammarSupported;
 import org.jugs.webdav.jaxrs.xml.conditions.SearchMultipleScopeSupported;
 import org.jugs.webdav.jaxrs.xml.conditions.SearchScopeValid;
 import org.jugs.webdav.jaxrs.xml.elements.*;
 import org.jugs.webdav.jaxrs.xml.properties.LockDiscovery;
 import org.jugs.webdav.jaxrs.xml.search.BasicSearch;
+import org.jugs.webdav.jaxrs.xml.search.QuerySchemaDiscovery;
 import org.jugs.webdav.jaxrs.xml.search.SearchRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -160,19 +163,23 @@ public abstract class AbstractResource implements WebDavResource {
 			return logResponse("SEARCH", uriInfo, error(BAD_REQUEST.getStatusCode()).build());
 		}
 
+		final byte[] body = IOUtils.toByteArray(entityStream);
 		final SearchRequest request;
 		try {
-			final MessageBodyReader<SearchRequest> reader = providers.getMessageBodyReader(SearchRequest.class, SearchRequest.class,
-					new Annotation[0], APPLICATION_XML_TYPE);
-			request = reader.readFrom(SearchRequest.class, SearchRequest.class, new Annotation[0], APPLICATION_XML_TYPE,
-					httpHeaders.getRequestHeaders(), entityStream);
+			request = read(providers, httpHeaders, SearchRequest.class, body);
 		} catch (final RuntimeException e) {
 			logger.info("SEARCH of '{}' contains an unreadable body: {}", uriInfo.getRequestUri(), e.getMessage());
 			logger.debug("Details:", e);
+			if (isQuerySchemaDiscovery(providers, httpHeaders, body)) {
+				logger.info("SEARCH of '{}' requests query schema discovery, which is not supported.", uriInfo.getRequestUri());
+				return logResponse("SEARCH", uriInfo, error(UNPROCESSABLE_ENTITY.getStatusCode(),
+						SearchGrammarDiscoverySupported.SEARCH_GRAMMAR_DISCOVERY_SUPPORTED).build());
+			}
 			return logResponse("SEARCH", uriInfo, error(BAD_REQUEST.getStatusCode()).build());
 		}
 
 		if (!(request.getGrammar() instanceof BasicSearch basicSearch)) {
+			// DAV:basicsearch is currently the only SearchGrammar; the guard reports future grammars instead of failing with a ClassCastException.
 			logger.info("SEARCH of '{}' uses an unsupported grammar.", uriInfo.getRequestUri());
 			return logResponse("SEARCH", uriInfo, error(UNPROCESSABLE_ENTITY.getStatusCode(), SearchGrammarSupported.SEARCH_GRAMMAR_SUPPORTED).build());
 		}
@@ -187,6 +194,21 @@ public abstract class AbstractResource implements WebDavResource {
 		} catch (final SearchEngineException e) {
 			logger.info("SEARCH of '{}' was rejected: {}", uriInfo.getRequestUri(), e.getMessage());
 			return logResponse("SEARCH", uriInfo, error(uriInfo, e).build());
+		}
+	}
+
+	private static <T> T read(final Providers providers, final HttpHeaders httpHeaders, final Class<T> type, final byte[] body) throws IOException {
+		final MessageBodyReader<T> reader = providers.getMessageBodyReader(type, type, new Annotation[0], APPLICATION_XML_TYPE);
+		return reader.readFrom(type, type, new Annotation[0], APPLICATION_XML_TYPE, httpHeaders.getRequestHeaders(),
+				new ByteArrayInputStream(body));
+	}
+
+	private static boolean isQuerySchemaDiscovery(final Providers providers, final HttpHeaders httpHeaders, final byte[] body) {
+		try {
+			read(providers, httpHeaders, QuerySchemaDiscovery.class, body);
+			return true;
+		} catch (final IOException | RuntimeException e) {
+			return false;
 		}
 	}
 

@@ -176,7 +176,7 @@ The following preconditions are provided as JAXB root elements in
 
 |`SearchScopeValid` |A scope `href` did not resolve to an existing resource; contains the failing `DAV:response` elements.
 |`SearchGrammarSupported` |The grammar named in the `DASL` request header is not supported.
-|`SearchGrammarDiscoverySupported` |Query schema discovery is not supported for the addressed collection.
+|`SearchGrammarDiscoverySupported` |The body requested query schema discovery, which this server does not support.
 |`SearchMultipleScopeSupported` |The server does not support more than one scope in a single request.
 |===
 
@@ -254,6 +254,8 @@ understands the wildcards `%` and `_` as well as the escape sequences `\%`, `\_`
 scope with `409` (Conflict) and `DAV:search-scope-valid`, whose `DAV:response`
 names the offending scope together with its `404` status. The same applies to
 `DAV:include-versions` (RFC 5323, Section 5.4), which this non-versioning server does not support.
+A `DAV:query-schema-discovery` body is answered with `422` and
+`DAV:search-grammar-discovery-supported`, because query schema discovery is not implemented.
 Malformed queries, such
 as an empty `orderby`, a `limit` without `nresults` or an empty `and`/`or`, are rejected with `422`
 as well. Resources without the ordered property collate before actual values when sorting ascending

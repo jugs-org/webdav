@@ -165,6 +165,15 @@ public class FileServerSearchTest {
     }
 
     @Test
+    void searchWithQuerySchemaDiscoveryIsRejected() throws IOException {
+        String request = "<dav:query-schema-discovery xmlns:dav=\"DAV:\"><dav:basicsearch/></dav:query-schema-discovery>";
+        HttpResponse response = postSearch(TEST_URI, request);
+        String xml = body(response);
+        assertEquals(422, response.getStatusLine().getStatusCode(), xml);
+        assertTrue(xml.contains("search-grammar-discovery-supported"), xml);
+    }
+
+    @Test
     void searchWithFileScopeAppliesOnlyToThatFile() throws IOException {
         // RFC 5323, Section 5.4: for a non-collection scope the depth is ignored and only that resource is searched.
         HttpResponse response = search(SCOPE + "/alpha.txt", "infinity", null, null, null);
@@ -250,6 +259,10 @@ public class FileServerSearchTest {
                 + (orderBy == null ? "" : "<dav:orderby>" + orderBy + "</dav:orderby>")
                 + limitElement
                 + "</dav:basicsearch></dav:searchrequest>";
+        return postSearch(target, request);
+    }
+
+    private static HttpResponse postSearch(URI target, String request) throws IOException {
         HttpSearch method = new HttpSearch(target);
         method.setHeader("Content-Type", "application/xml");
         method.setEntity(new StringEntity(request, StandardCharsets.UTF_8));

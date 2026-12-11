@@ -174,7 +174,7 @@ The following preconditions are provided as JAXB root elements in
 |===
 |Class |Meaning
 
-|`SearchScopeValid` |A scope `href` did not resolve to a collection; contains the failing `DAV:response` elements.
+|`SearchScopeValid` |A scope `href` did not resolve to an existing resource; contains the failing `DAV:response` elements.
 |`SearchGrammarSupported` |The grammar named in the `DASL` request header is not supported.
 |`SearchGrammarDiscoverySupported` |Query schema discovery is not supported for the addressed collection.
 |`SearchMultipleScopeSupported` |The server does not support more than one scope in a single request.
@@ -251,15 +251,16 @@ The file server's engine supports `and`, `or`, `not`, `eq`, `lt`, `lte`, `gt`, `
 `DAV:getcontentlength`, `DAV:getcontenttype`, `DAV:displayname` and `DAV:resourcetype`. `like`
 understands the wildcards `%` and `_` as well as the escape sequences `\%`, `\_` and `\\`. A
 `DAV:contains` or `language-*` operator is answered with `422` (Unprocessable Entity), an unknown
-or non-collection scope with `409` (Conflict) and `DAV:search-scope-valid`, whose `DAV:response`
+scope with `409` (Conflict) and `DAV:search-scope-valid`, whose `DAV:response`
 names the offending scope together with its `404` status. The same applies to
 `DAV:include-versions` (RFC 5323, Section 5.4), which this non-versioning server does not support.
 Malformed queries, such
 as an empty `orderby`, a `limit` without `nresults` or an empty `and`/`or`, are rejected with `422`
 as well. Resources without the ordered property collate before actual values when sorting ascending
 and after them when sorting descending (RFC 5323, Section 5.6). Only a single scope is
-supported. `DAV:depth` restricts the recursion to `0`, `1` or `infinity`; `infinity` is capped at
-64 levels and 100000 resources.
+supported. A scope may name a collection or a single file; for a file the `DAV:depth` is ignored
+and the search applies just to that resource. Otherwise `DAV:depth` restricts the recursion to
+`0`, `1` or `infinity`; `infinity` is capped at 64 levels and 100000 resources.
 
 == Limitations
 

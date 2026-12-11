@@ -34,7 +34,7 @@ import java.util.List;
 /**
  * Translates the <code>DAV:from</code> element of a SEARCH request into a {@link SearchScope} of the local file system.
  * <p>
- * Version 1 of the search engine supports exactly one scope. A scope must point to an existing collection below the published folder; everything else
+ * Version 1 of the search engine supports exactly one scope. A scope must point to an existing resource below the published folder; everything else
  * is rejected with {@link Reason#INVALID_SCOPE} or {@link Reason#MULTIPLE_SCOPES}.
  *
  * @author oboehm
@@ -72,8 +72,8 @@ public final class ScopeResolver {
         }
         final String relative = relativePath(href);
         final File root = resolveFile(serverRoot, relative, href);
-        if (!root.exists() || !root.isDirectory()) {
-            throw SearchEngineException.invalidScope(href, "'" + relative + "' is not an existing collection.");
+        if (!root.exists()) {
+            throw SearchEngineException.invalidScope(href, "'" + relative + "' is not an existing resource.");
         }
         return new SearchScope(root, absoluteUri(uriInfo, relative, href), depth);
     }

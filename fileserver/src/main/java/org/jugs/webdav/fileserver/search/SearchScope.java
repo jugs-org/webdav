@@ -30,7 +30,7 @@ import java.util.List;
 import static org.jugs.webdav.util.Utilities.notNull;
 
 /**
- * The resolved scope of a SEARCH request: a collection of the local file system, the URI it is published under and the requested depth.
+ * The resolved scope of a SEARCH request: a resource of the local file system, the URI it is published under and the requested depth.
  *
  * @author oboehm
  * @since 3.5
@@ -78,6 +78,10 @@ public final class SearchScope {
      */
     public URI uriOf(final File file) {
         final String relative = this.root.toPath().relativize(file.toPath()).toString().replace(File.separatorChar, '/');
+        if (relative.isEmpty() && !file.isDirectory()) {
+            // a file scope has no child path and must not get the trailing slash of a collection
+            return this.rootUri;
+        }
         final String basePath = this.rootUri.getPath().endsWith("/") ? this.rootUri.getPath() : this.rootUri.getPath() + "/";
         try {
             return new URI(this.rootUri.getScheme(), this.rootUri.getAuthority(), basePath + relative, null, null);

@@ -165,6 +165,18 @@ public class FileServerSearchTest {
     }
 
     @Test
+    void searchWithFileScopeAppliesOnlyToThatFile() throws IOException {
+        // RFC 5323, Section 5.4: for a non-collection scope the depth is ignored and only that resource is searched.
+        HttpResponse response = search(SCOPE + "/alpha.txt", "infinity", null, null, null);
+        String xml = body(response);
+        assertEquals(207, response.getStatusLine().getStatusCode(), xml);
+        assertTrue(xml.contains("search-test/alpha.txt<"), xml);
+        assertFalse(xml.contains("search-test/alpha.txt/"), "file hrefs must not have a trailing slash: " + xml);
+        assertFalse(xml.contains("search-test/beta.log"), xml);
+        assertFalse(xml.contains("search-test/sub"), xml);
+    }
+
+    @Test
     void searchWithIncludeVersionsIsRejected() throws IOException {
         HttpResponse response = executeSearch(TEST_URI, scope(SCOPE, "1", "<dav:include-versions/>"), null, null, "");
         String xml = body(response);

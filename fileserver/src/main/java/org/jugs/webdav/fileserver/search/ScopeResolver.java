@@ -64,7 +64,7 @@ public final class ScopeResolver {
         final Scope scope = scopes.get(0);
         final String href = hrefOf(scope);
         if (scope.getIncludeVersions() != null) {
-            throw new SearchEngineException(Reason.UNSUPPORTED_OPERATOR, "DAV:include-versions is not supported.");
+            throw SearchEngineException.invalidScope(href, "DAV:include-versions is not supported.");
         }
         final Depth depth = scope.getDepth();
         if (depth == null) {

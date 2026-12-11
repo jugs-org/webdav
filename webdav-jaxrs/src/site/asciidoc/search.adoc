@@ -252,7 +252,9 @@ The file server's engine supports `and`, `or`, `not`, `eq`, `lt`, `lte`, `gt`, `
 understands the wildcards `%` and `_` as well as the escape sequences `\%`, `\_` and `\\`. A
 `DAV:contains` or `language-*` operator is answered with `422` (Unprocessable Entity), an unknown
 or non-collection scope with `409` (Conflict) and `DAV:search-scope-valid`, whose `DAV:response`
-names the offending scope together with its `404` status. Malformed queries, such
+names the offending scope together with its `404` status. The same applies to
+`DAV:include-versions` (RFC 5323, Section 5.4), which this non-versioning server does not support.
+Malformed queries, such
 as an empty `orderby`, a `limit` without `nresults` or an empty `and`/`or`, are rejected with `422`
 as well. Resources without the ordered property collate before actual values when sorting ascending
 and after them when sorting descending (RFC 5323, Section 5.6). Only a single scope is

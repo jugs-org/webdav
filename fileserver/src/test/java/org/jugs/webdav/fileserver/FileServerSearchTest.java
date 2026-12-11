@@ -165,6 +165,15 @@ public class FileServerSearchTest {
     }
 
     @Test
+    void searchWithIncludeVersionsIsRejected() throws IOException {
+        HttpResponse response = executeSearch(TEST_URI, scope(SCOPE, "1", "<dav:include-versions/>"), null, null, "");
+        String xml = body(response);
+        assertEquals(409, response.getStatusLine().getStatusCode(), xml);
+        assertTrue(xml.contains("search-scope-valid"), xml);
+        assertTrue(xml.contains(SCOPE), "the condition should point to the scope, but was: " + xml);
+    }
+
+    @Test
     void searchWithUnsupportedOperatorIsRejected() throws IOException {
         HttpResponse response = search(SCOPE, "1", "<dav:contains>alpha</dav:contains>", null, null);
         assertEquals(422, response.getStatusLine().getStatusCode());
@@ -178,7 +187,7 @@ public class FileServerSearchTest {
 
     @Test
     void searchWithLimitWithoutNResultsIsRejected() throws IOException {
-        HttpResponse response = executeSearch(TEST_URI, SCOPE, "1", null, null, "<dav:limit/>");
+        HttpResponse response = executeSearch(TEST_URI, scope(SCOPE, "1"), null, null, "<dav:limit/>");
         assertEquals(422, response.getStatusLine().getStatusCode(), body(response));
     }
 
@@ -196,7 +205,7 @@ public class FileServerSearchTest {
 
     @Test
     void searchOnMissingResourceIsRejected() throws IOException {
-        HttpResponse response = search(URI.create(TEST_URI + "/nirwana"), SCOPE, "1", null, null, null);
+        HttpResponse response = search(URI.create(TEST_URI + "/nirwana"), scope(SCOPE, "1"), null, null, null);
         assertEquals(404, response.getStatusLine().getStatusCode());
     }
 
@@ -213,18 +222,18 @@ public class FileServerSearchTest {
     }
 
     private static HttpResponse search(String scope, String depth, String where, String orderBy, String limit) throws IOException {
-        return search(TEST_URI, scope, depth, where, orderBy, limit);
+        return search(TEST_URI, scope(scope, depth), where, orderBy, limit);
     }
 
-    private static HttpResponse search(URI target, String scope, String depth, String where, String orderBy, String limit) throws IOException {
+    private static HttpResponse search(URI target, String from, String where, String orderBy, String limit) throws IOException {
         final String limitElement = limit == null ? "" : "<dav:limit><dav:nresults>" + limit + "</dav:nresults></dav:limit>";
-        return executeSearch(target, scope, depth, where, orderBy, limitElement);
+        return executeSearch(target, from, where, orderBy, limitElement);
     }
 
-    private static HttpResponse executeSearch(URI target, String scope, String depth, String where, String orderBy, String limitElement) throws IOException {
+    private static HttpResponse executeSearch(URI target, String from, String where, String orderBy, String limitElement) throws IOException {
         String request = "<dav:searchrequest xmlns:dav=\"DAV:\"><dav:basicsearch>"
                 + SELECT
-                + "<dav:from><dav:scope><dav:href>" + scope + "</dav:href><dav:depth>" + depth + "</dav:depth></dav:scope></dav:from>"
+                + from
                 + (where == null ? "" : "<dav:where>" + where + "</dav:where>")
                 + (orderBy == null ? "" : "<dav:orderby>" + orderBy + "</dav:orderby>")
                 + limitElement
@@ -233,6 +242,15 @@ public class FileServerSearchTest {
         method.setHeader("Content-Type", "application/xml");
         method.setEntity(new StringEntity(request, StandardCharsets.UTF_8));
         return execute(method);
+    }
+
+    private static String scope(String href, String depth) {
+        return scope(href, depth, "");
+    }
+
+    private static String scope(String href, String depth, String extraElements) {
+        return "<dav:from><dav:scope><dav:href>" + href + "</dav:href>"
+                + "<dav:depth>" + depth + "</dav:depth>" + extraElements + "</dav:scope></dav:from>";
     }
 
     private static String header(HttpResponse response, String name) {

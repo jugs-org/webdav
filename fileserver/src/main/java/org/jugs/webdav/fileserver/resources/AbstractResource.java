@@ -158,7 +158,7 @@ public abstract class AbstractResource implements WebDavResource {
 	public jakarta.ws.rs.core.Response search(final UriInfo uriInfo, final InputStream entityStream, final long contentLength,
 			final Providers providers, final HttpHeaders httpHeaders) throws IOException {
 		logRequest("SEARCH", uriInfo);
-		if (contentLength <= 0) {
+		if (entityStream == null) {
 			logger.debug("SEARCH without body.");
 			return logResponse("SEARCH", uriInfo, error(BAD_REQUEST.getStatusCode()).build());
 		}
@@ -167,7 +167,7 @@ public abstract class AbstractResource implements WebDavResource {
 		final SearchRequest request;
 		try {
 			request = read(providers, httpHeaders, SearchRequest.class, body);
-		} catch (final RuntimeException e) {
+		} catch (final IOException | RuntimeException e) {
 			logger.info("SEARCH of '{}' contains an unreadable body: {}", uriInfo.getRequestUri(), e.getMessage());
 			logger.debug("Details:", e);
 			if (isQuerySchemaDiscovery(providers, httpHeaders, body)) {

@@ -165,6 +165,22 @@ public class FileServerSearchTest {
     }
 
     @Test
+    void searchWithoutBodyIsRejected() throws IOException {
+        HttpResponse response = execute(new HttpSearch(TEST_URI));
+        assertEquals(400, response.getStatusLine().getStatusCode(), body(response));
+    }
+
+    @Test
+    void searchAcceptsChunkedRequestWithoutContentLength() throws IOException {
+        String request = "<dav:searchrequest xmlns:dav=\"DAV:\"><dav:basicsearch>"
+                + SELECT + scope(SCOPE, "1") + "</dav:basicsearch></dav:searchrequest>";
+        HttpResponse response = postSearch(TEST_URI, request, true);
+        String xml = body(response);
+        assertEquals(207, response.getStatusLine().getStatusCode(), xml);
+        assertTrue(xml.contains("alpha.txt"), xml);
+    }
+
+    @Test
     void searchWithQuerySchemaDiscoveryIsRejected() throws IOException {
         String request = "<dav:query-schema-discovery xmlns:dav=\"DAV:\"><dav:basicsearch/></dav:query-schema-discovery>";
         HttpResponse response = postSearch(TEST_URI, request);
@@ -263,9 +279,15 @@ public class FileServerSearchTest {
     }
 
     private static HttpResponse postSearch(URI target, String request) throws IOException {
+        return postSearch(target, request, false);
+    }
+
+    private static HttpResponse postSearch(URI target, String request, boolean chunked) throws IOException {
         HttpSearch method = new HttpSearch(target);
         method.setHeader("Content-Type", "application/xml");
-        method.setEntity(new StringEntity(request, StandardCharsets.UTF_8));
+        StringEntity entity = new StringEntity(request, StandardCharsets.UTF_8);
+        entity.setChunked(chunked);
+        method.setEntity(entity);
         return execute(method);
     }
 

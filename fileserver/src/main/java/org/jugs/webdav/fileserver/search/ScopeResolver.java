@@ -109,13 +109,27 @@ public final class ScopeResolver {
         try {
             final File root = serverRoot.getCanonicalFile();
             final File file = new File(serverRoot, relative).getCanonicalFile();
-            if (!file.equals(root) && !file.getPath().startsWith(root.getPath() + File.separator)) {
+            if (!isInside(root, file)) {
                 throw SearchEngineException.invalidScope(href, "'" + relative + "' is outside of the published folder.");
             }
             return file;
         } catch (final IOException e) {
             throw SearchEngineException.invalidScope(href, "Cannot resolve '" + relative + "'.", e);
         }
+    }
+
+    /**
+     * Checks whether a file belongs to a folder or one of its subfolders.
+     *
+     * @param canonicalRoot the canonical path of the folder
+     * @param file          the file to check; it is canonicalized, so symbolic links are resolved
+     * @return <code>true</code> if <code>file</code> is the folder itself or located below it
+     * @throws IOException if the canonical path of <code>file</code> cannot be determined
+     */
+    static boolean isInside(final File canonicalRoot, final File file) throws IOException {
+        final File canonicalFile = file.getCanonicalFile();
+        return canonicalFile.equals(canonicalRoot)
+                || canonicalFile.getPath().startsWith(canonicalRoot.getPath() + File.separator);
     }
 
     private static URI absoluteUri(final UriInfo uriInfo, final String relative, final String href) throws SearchEngineException {

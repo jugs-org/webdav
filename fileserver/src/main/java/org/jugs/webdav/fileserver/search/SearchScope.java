@@ -23,8 +23,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
+import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -107,32 +109,50 @@ public final class SearchScope {
             case INFINITY -> MAX_DEPTH;
             default -> 0;
         };
-        final Walk walk = new Walk(maxDepth, maxDepth == MAX_DEPTH);
+        final Walk walk = new Walk(maxDepth, maxDepth == MAX_DEPTH, canonicalRoot());
         walk.collect(this.root, 0);
-        walk.logLimits(this.rootUri);
+        walk.logLimits();
         return walk.files;
     }
 
     /**
-     * A single depth-first walk. It remembers whether a safety limit stopped it, so that this is logged once per search request instead of once per
-     * directory.
+     * @return the canonical path of the scope root, or <code>null</code> if it cannot be determined
      */
-    private static final class Walk {
+    private File canonicalRoot() {
+        try {
+            return this.root.getCanonicalFile();
+        } catch (final IOException e) {
+            log.warn("Cannot resolve the canonical path of SEARCH scope {}; symbolic links are not searched.", this.root, e);
+            return null;
+        }
+    }
+
+    /**
+     * A single depth-first walk. It keeps the walk inside the published folder by skipping symbolic links which point outside of it, and it remembers
+     * whether a safety limit stopped the walk, so that this is logged once per search request instead of once per directory.
+     */
+    private final class Walk {
 
         private final int maxDepth;
         private final boolean depthIsLimited;
+        private final File canonicalRoot;
         private final List<File> files = new ArrayList<>();
         private boolean depthLimitHit;
         private boolean resourceLimitHit;
 
-        private Walk(final int maxDepth, final boolean depthIsLimited) {
+        private Walk(final int maxDepth, final boolean depthIsLimited, final File canonicalRoot) {
             this.maxDepth = maxDepth;
             this.depthIsLimited = depthIsLimited;
+            this.canonicalRoot = canonicalRoot;
         }
 
         private void collect(final File file, final int level) {
             if (this.files.size() >= MAX_RESOURCES) {
                 this.resourceLimitHit = true;
+                return;
+            }
+            if (isOutside(file)) {
+                log.debug("SEARCH scope {} skips '{}' because it points outside of the published folder.", rootUri, relativePath(file));
                 return;
             }
             this.files.add(file);
@@ -160,7 +180,29 @@ public final class SearchScope {
             }
         }
 
-        private void logLimits(final URI rootUri) {
+        /**
+         * @return <code>true</code> if <code>file</code> is a symbolic link whose target is not located in the scope root
+         */
+        private boolean isOutside(final File file) {
+            if (!Files.isSymbolicLink(file.toPath())) {
+                return false;
+            }
+            if (this.canonicalRoot == null) {
+                return true;
+            }
+            try {
+                return !ScopeResolver.isInside(this.canonicalRoot, file);
+            } catch (final IOException e) {
+                log.debug("SEARCH scope {} skips '{}' because its target cannot be resolved.", rootUri, relativePath(file), e);
+                return true;
+            }
+        }
+
+        private String relativePath(final File file) {
+            return root.toPath().relativize(file.toPath()).toString();
+        }
+
+        private void logLimits() {
             if (this.depthLimitHit) {
                 log.debug("SEARCH scope {} is limited to {} directory levels; deeper resources are not searched.", rootUri, MAX_DEPTH);
             }

@@ -264,7 +264,9 @@ supported. A scope may name a collection or a single file; for a file the `DAV:d
 and the search applies just to that resource. Otherwise `DAV:depth` restricts the recursion to
 `0`, `1` or `infinity`; `infinity` is capped at 64 levels and 100000 resources. A request which
 hits such a safety limit is logged at debug level; the `DAV:multistatus` response does not
-indicate the truncation.
+indicate the truncation. Symbolic links which point outside of the published folder are skipped
+(and logged at debug level), so a search never leaves the published tree; links inside the tree
+are followed as usual.
 
 == Limitations
 

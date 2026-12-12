@@ -19,6 +19,8 @@
 package org.jugs.webdav.fileserver.search;
 
 import org.jugs.webdav.jaxrs.xml.elements.Depth;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.net.URI;
@@ -36,6 +38,8 @@ import static org.jugs.webdav.util.Utilities.notNull;
  * @since 3.5
  */
 public final class SearchScope {
+
+    private static final Logger log = LoggerFactory.getLogger(SearchScope.class);
 
     /**
      * Maximum number of directory levels which are walked for {@link Depth#INFINITY}. This guard keeps a search request from running into a timeout on
@@ -103,30 +107,66 @@ public final class SearchScope {
             case INFINITY -> MAX_DEPTH;
             default -> 0;
         };
-        final List<File> files = new ArrayList<>();
-        collect(this.root, 0, maxDepth, files);
-        return files;
+        final Walk walk = new Walk(maxDepth, maxDepth == MAX_DEPTH);
+        walk.collect(this.root, 0);
+        walk.logLimits(this.rootUri);
+        return walk.files;
     }
 
-    private static void collect(final File file, final int level, final int maxDepth, final List<File> files) {
-        if (files.size() >= MAX_RESOURCES) {
-            return;
+    /**
+     * A single depth-first walk. It remembers whether a safety limit stopped it, so that this is logged once per search request instead of once per
+     * directory.
+     */
+    private static final class Walk {
+
+        private final int maxDepth;
+        private final boolean depthIsLimited;
+        private final List<File> files = new ArrayList<>();
+        private boolean depthLimitHit;
+        private boolean resourceLimitHit;
+
+        private Walk(final int maxDepth, final boolean depthIsLimited) {
+            this.maxDepth = maxDepth;
+            this.depthIsLimited = depthIsLimited;
         }
-        files.add(file);
-        if (level >= maxDepth || !file.isDirectory()) {
-            return;
-        }
-        final File[] children = file.listFiles();
-        if (children == null) {
-            return;
-        }
-        // sorted for reproducible responses; File is comparable by its path
-        Arrays.sort(children);
-        for (final File child : children) {
-            if (files.size() >= MAX_RESOURCES) {
+
+        private void collect(final File file, final int level) {
+            if (this.files.size() >= MAX_RESOURCES) {
+                this.resourceLimitHit = true;
                 return;
             }
-            collect(child, level + 1, maxDepth, files);
+            this.files.add(file);
+            if (level >= this.maxDepth) {
+                if (this.depthIsLimited && file.isDirectory()) {
+                    this.depthLimitHit = true;
+                }
+                return;
+            }
+            if (!file.isDirectory()) {
+                return;
+            }
+            final File[] children = file.listFiles();
+            if (children == null) {
+                return;
+            }
+            // sorted for reproducible responses; File is comparable by its path
+            Arrays.sort(children);
+            for (final File child : children) {
+                if (this.files.size() >= MAX_RESOURCES) {
+                    this.resourceLimitHit = true;
+                    return;
+                }
+                collect(child, level + 1);
+            }
+        }
+
+        private void logLimits(final URI rootUri) {
+            if (this.depthLimitHit) {
+                log.debug("SEARCH scope {} is limited to {} directory levels; deeper resources are not searched.", rootUri, MAX_DEPTH);
+            }
+            if (this.resourceLimitHit) {
+                log.debug("SEARCH scope {} is limited to {} resources; not all resources were searched.", rootUri, MAX_RESOURCES);
+            }
         }
     }
 

@@ -262,7 +262,9 @@ as well. Resources without the ordered property collate before actual values whe
 and after them when sorting descending (RFC 5323, Section 5.6). Only a single scope is
 supported. A scope may name a collection or a single file; for a file the `DAV:depth` is ignored
 and the search applies just to that resource. Otherwise `DAV:depth` restricts the recursion to
-`0`, `1` or `infinity`; `infinity` is capped at 64 levels and 100000 resources.
+`0`, `1` or `infinity`; `infinity` is capped at 64 levels and 100000 resources. A request which
+hits such a safety limit is logged at debug level; the `DAV:multistatus` response does not
+indicate the truncation.
 
 == Limitations
 

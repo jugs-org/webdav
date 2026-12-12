@@ -28,6 +28,9 @@ import org.jugs.webdav.jaxrs.xml.properties.ResourceType;
 import org.w3c.dom.Element;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
@@ -124,7 +127,8 @@ public final class PropertyAccessor {
             return Optional.empty();
         }
         return switch (name) {
-            case CREATION_DATE, GET_LAST_MODIFIED -> Optional.of(PropertyValue.ofDate(new Date(file.lastModified())));
+            case CREATION_DATE -> creationDate(file).map(PropertyValue::ofDate);
+            case GET_LAST_MODIFIED -> Optional.of(PropertyValue.ofDate(new Date(file.lastModified())));
             case DISPLAY_NAME -> Optional.of(PropertyValue.ofString(file.getName()));
             case GET_CONTENT_LENGTH ->
                     file.isFile() ? Optional.of(PropertyValue.ofNumber(file.length())) : Optional.empty();
@@ -136,6 +140,22 @@ public final class PropertyAccessor {
     }
 
     /**
+     * Reads the time the file was created, as required by RFC 4918 for <code>DAV:creationdate</code>. This is not the same as
+     * {@link File#lastModified()}, which is reported for <code>DAV:getlastmodified</code>.
+     *
+     * @param file the file to read the creation time from
+     * @return the creation time or an empty optional if the file system does not provide it
+     */
+    private static Optional<Date> creationDate(final File file) {
+        try {
+            final BasicFileAttributes attributes = Files.readAttributes(file.toPath(), BasicFileAttributes.class);
+            return Optional.of(Date.from(attributes.creationTime().toInstant()));
+        } catch (final IOException | SecurityException e) {
+            return Optional.empty();
+        }
+    }
+
+    /**
      * Creates the DAV property element which is written into a search result.
      *
      * @param name local name of the property, see {@link #localName(Object)}
@@ -144,7 +164,7 @@ public final class PropertyAccessor {
      */
     public static Object valueFor(final String name, final File file) {
         return switch (name) {
-            case CREATION_DATE -> new CreationDate(new Date(file.lastModified()));
+            case CREATION_DATE -> creationDate(file).map(CreationDate::new).orElse(null);
             case GET_LAST_MODIFIED -> new GetLastModified(new Date(file.lastModified()));
             case DISPLAY_NAME -> new DisplayName(file.getName());
             case GET_CONTENT_LENGTH -> file.isFile() ? new GetContentLength(file.length()) : null;

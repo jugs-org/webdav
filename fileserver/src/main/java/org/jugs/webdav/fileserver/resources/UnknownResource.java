@@ -113,6 +113,7 @@ public class UnknownResource extends AbstractResource {
 	public jakarta.ws.rs.core.Response search(final UriInfo uriInfo, final InputStream entityStream, final long contentLength,
 			final Providers providers, final HttpHeaders httpHeaders) {
 		logRequest("SEARCH", uriInfo);
-		return logResponse("SEARCH", uriInfo, Response.status(404).build());
+		// WebDAV/DASL headers, so that a client recognizes the server's capabilities even on a missing resource.
+		return logResponse("SEARCH", uriInfo, withDavHeader(Response.status(404)).build());
 	}
 }

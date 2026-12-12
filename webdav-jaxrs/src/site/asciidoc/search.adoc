@@ -270,6 +270,9 @@ and the search applies just to that resource. Otherwise `DAV:depth` restricts th
   (`Opdesc` accepts arbitrary elements), but they have no dedicated Java classes.
 * `DAV:contains` requires full text support in the backend; the model class only transports the
   phrase.
+* The file server does not map file names to MIME types: `DAV:getcontenttype` is always
+  `application/octet-stream` (matching what `GET` delivers), so a `DAV:getcontenttype` operator
+  only ever matches that constant.
 * Unmarshalling resolves external entities if the underlying parser allows it. Applications that
   accept untrusted request bodies should configure a hardened `XMLInputFactory`/`XMLReader` in
   front of JAX-RS (this is not specific to `SEARCH`).
